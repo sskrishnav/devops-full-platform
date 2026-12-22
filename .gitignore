@@ -1,0 +1,31 @@
+# Terraform: state, variable files, plans, provider downloads, crash logs.
+# .terraform.lock.hcl is NOT ignored: it pins provider checksums and is committed.
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+*.tfplan
+tfplan
+.terraform/
+crash.log
+crash.*.log
+
+# Kubernetes credentials
+kubeconfig*
+*.kubeconfig
+k3s.yaml
+
+# Private keys, and the Sealed Secrets controller key backup
+*.pem
+*.key
+id_rsa
+id_ed25519
+sealed-secrets-key*
+
+# Local environment files (a committed .env.example is fine)
+.env
+.env.*
+!.env.example
+
+# macOS Finder files
+.DS_Store
