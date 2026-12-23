@@ -10,6 +10,9 @@ tfplan
 crash.log
 crash.*.log
 
+# Floci's local AWS state (RDS passwords, S3 objects, EKS details)
+infra/floci/data/
+
 # Kubernetes credentials
 kubeconfig*
 *.kubeconfig

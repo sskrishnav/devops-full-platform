@@ -1,0 +1,28 @@
+# Floci: a local AWS emulator. Terraform and the AWS CLI talk to it at http://localhost:4566.
+# Console: http://localhost:4566/_floci/ui
+# Every image is pinned here, including the ones Floci itself starts for EKS, RDS and the console.
+name: floci
+
+services:
+  floci:
+    image: floci/floci:2.7.0
+    container_name: floci
+    user: root # runs EKS, RDS and the console as containers through the Docker socket
+    ports:
+      - "127.0.0.1:4566:4566" # this machine only: Floci has no login and controls Docker
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./data:/app/data # Floci's state, kept across restarts (git-ignored)
+    environment:
+      FLOCI_STORAGE_MODE: hybrid # in memory, written to ./data every few seconds
+      FLOCI_STORAGE_PRUNE_VOLUMES_ON_DELETE: "true" # deleting a cluster or database deletes its data volume too
+      # K3s image Floci starts for an EKS cluster. Floci replaces %s with the version Terraform
+      # asks for (kubernetes_version in infra/terraform/variables.tf): 1.37 -> rancher/k3s:v1.37.4-k3s1.
+      # The 4 is the K3s patch release: raise it when a newer one comes out.
+      FLOCI_SERVICES_EKS_IMAGE_TEMPLATE: rancher/k3s:v%s.4-k3s1
+      FLOCI_SERVICES_RDS_DEFAULT_POSTGRES_IMAGE: postgres:19.0-alpine
+      # Registry behind Floci's ECR; it starts with the first EKS cluster.
+      FLOCI_SERVICES_ECR_REGISTRY_IMAGE: registry:2.8.3
+      FLOCI_SERVICES_ECR_KEEP_RUNNING_ON_SHUTDOWN: "false" # docker compose down stops it too
+      FLOCI_SERVICES_UI_IMAGE: floci/floci-ui:0.12.0
+      FLOCI_SERVICES_UI_BIND_ADDRESS: 127.0.0.1 # console port 4500, also this machine only
