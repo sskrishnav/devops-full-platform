@@ -46,8 +46,14 @@ download_argocd_chart() {
   helm dependency update gitops/platform/argocd
 }
 
+# Installs Argo CD once. After that Argo CD manages itself from Git (gitops/platform/argocd),
+# so a re-run leaves it alone: Helm and Argo CD changing the same objects would conflict.
 install_argocd() {
   local env=$1
+  if kubectl get application argocd -n argocd --kubeconfig "$(kubeconfig_file "$env")" >/dev/null 2>&1; then
+    say "$env: Argo CD manages itself from Git, leaving it as is"
+    return
+  fi
   say "$env: installing Argo CD"
   helm upgrade --install argocd gitops/platform/argocd --values "gitops/platform/argocd/values-$env.yaml" --namespace argocd --create-namespace --wait --kubeconfig "$(kubeconfig_file "$env")"
 }

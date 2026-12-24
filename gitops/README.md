@@ -26,11 +26,13 @@ An app that needs kinds another app installs (a route needs Gateway API) fails i
 
 ## When something is broken
 
-If a bad push breaks Argo CD and it can't fix itself, fix the files and apply them by hand (use `values-prod.yaml` for prod):
+Argo CD manages itself, so change it through Git like everything else; `scripts/up.sh` only installs it the first time.
+
+If a bad push breaks Argo CD and it can't fix itself, fix the files, push, and apply them by hand (use `values-prod.yaml` for prod). `--force-conflicts` lets Helm overwrite what Argo CD last applied; Argo CD takes over again once it runs:
 
 ```bash
 helm dependency update gitops/platform/argocd
-helm upgrade argocd gitops/platform/argocd --values gitops/platform/argocd/values-dev.yaml --namespace argocd
+helm upgrade argocd gitops/platform/argocd --values gitops/platform/argocd/values-dev.yaml --namespace argocd --force-conflicts
 ```
 
 If Traefik is down, reach Argo CD directly:
