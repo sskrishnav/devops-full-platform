@@ -1,0 +1,5 @@
+# Test app: a tiny web server that replies with its own details.
+apiVersion: v2
+name: whoami
+version: 1.0.0
+appVersion: v1.12.0

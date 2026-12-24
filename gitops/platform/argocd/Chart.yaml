@@ -1,0 +1,8 @@
+# Wraps the official Argo CD chart. scripts/up.sh installs it; then Argo CD manages itself from here.
+apiVersion: v2
+name: argocd
+version: 1.0.0
+dependencies:
+  - name: argo-cd
+    version: 10.20.13 # Argo CD v3.6.7
+    repository: https://argoproj.github.io/argo-helm

@@ -16,9 +16,11 @@ services:
     environment:
       FLOCI_STORAGE_MODE: hybrid # in memory, written to ./data every few seconds
       FLOCI_STORAGE_PRUNE_VOLUMES_ON_DELETE: "true" # deleting a cluster or database deletes its data volume too
-      # K3s image Floci starts for an EKS cluster. Floci replaces %s with the version Terraform
-      # asks for (kubernetes_version in infra/terraform/variables.tf): 1.37 -> rancher/k3s:v1.37.4-k3s1.
-      # The 4 is the K3s patch release: raise it when a newer one comes out.
+      # K3s image for each EKS cluster:
+      #   1. Terraform creates the cluster with version = kubernetes_version, e.g. 1.37
+      #      https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/eks_cluster
+      #   2. Floci puts that version in place of %s -> rancher/k3s:v1.37.4-k3s1 (.4 = K3s patch)
+      #      https://floci.io/floci/services/eks/
       FLOCI_SERVICES_EKS_IMAGE_TEMPLATE: rancher/k3s:v%s.4-k3s1
       FLOCI_SERVICES_RDS_DEFAULT_POSTGRES_IMAGE: postgres:19.0-alpine
       # Registry behind Floci's ECR; it starts with the first EKS cluster.

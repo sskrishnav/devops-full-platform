@@ -1,0 +1,41 @@
+# Dev cluster: one Argo CD app per folder in gitops/platform and gitops/workloads.
+# scripts/up.sh applies this file; run it again after changing it.
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: dev
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - git:
+        repoURL: https://github.com/sskrishnav/devops-full-platform.git
+        revision: main
+        directories:
+          - path: gitops/platform/*
+          - path: gitops/workloads/*
+  template:
+    metadata:
+      name: "{{ .path.basename }}" # app name = folder name
+    spec:
+      project: default
+      source:
+        repoURL: https://github.com/sskrishnav/devops-full-platform.git
+        targetRevision: main
+        path: "{{ .path.path }}"
+        helm:
+          valueFiles:
+            - values.yaml
+            - values-dev.yaml
+          ignoreMissingValueFiles: true # values-dev.yaml is optional
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: "{{ .path.basename }}" # namespace = folder name
+      syncPolicy:
+        automated:
+          prune: true # delete what was removed from Git
+          selfHeal: true # undo changes made by hand
+        syncOptions:
+          - CreateNamespace=true
+          - ServerSideApply=true # Argo CD's own CRDs are too big for a normal apply

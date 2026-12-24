@@ -1,13 +1,23 @@
+variable "environment" {
+  description = "Environment this cluster is for. Each one has its own Terraform workspace and envs/<environment>.tfvars"
+  type        = string
+
+  validation {
+    condition     = contains(["dev", "prod"], var.environment)
+    error_message = "environment must be dev or prod."
+  }
+}
+
+variable "project" {
+  description = "Name prefix: the cluster is called <project>-<environment>"
+  type        = string
+  default     = "mini-shop"
+}
+
 variable "region" {
   description = "AWS region"
   type        = string
   default     = "us-east-1"
-}
-
-variable "cluster_name" {
-  description = "EKS cluster name, also used to name the other resources"
-  type        = string
-  default     = "mini-shop"
 }
 
 variable "kubernetes_version" {
@@ -22,22 +32,21 @@ variable "kubernetes_version" {
 }
 
 variable "vpc_cidr" {
-  description = "Address range of the VPC"
+  description = "Address range of the VPC. Set per environment, so the VPCs do not overlap"
   type        = string
-  default     = "10.0.0.0/16"
 }
 
 variable "subnet_cidrs" {
   description = "One subnet per availability zone, keyed by the zone letter. EKS needs at least two zones"
   type        = map(string)
-  default = {
-    a = "10.0.1.0/24"
-    b = "10.0.2.0/24"
-  }
 }
 
 variable "floci_endpoint" {
   description = "Floci's AWS API, started from infra/floci"
   type        = string
   default     = "http://localhost:4566"
+}
+
+locals {
+  name = "${var.project}-${var.environment}"
 }

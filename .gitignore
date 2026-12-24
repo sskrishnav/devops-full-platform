@@ -4,11 +4,16 @@
 *.tfstate.*
 *.tfvars
 *.tfvars.json
+# ...except the per-environment settings, which hold no secrets
+!infra/terraform/cluster/envs/*.tfvars
 *.tfplan
 tfplan
 .terraform/
 crash.log
 crash.*.log
+
+# Helm chart dependencies, downloaded by helm dependency build (Chart.lock pins them and is committed)
+gitops/**/charts/
 
 # Floci's local AWS state (RDS passwords, S3 objects, EKS details)
 infra/floci/data/
