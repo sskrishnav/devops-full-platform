@@ -11,6 +11,7 @@ traefik:
 
   # HTTPS for every app, with the wildcard certificate from templates/certificate.yaml.
   gateway:
+    name: traefik-gateway # app routes attach to this (gateway.name in their values)
     listeners:
       web: null # HTTPS only
       websecure:

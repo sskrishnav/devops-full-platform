@@ -24,6 +24,29 @@ resource "aws_iam_role_policy_attachment" "eks_cluster" {
   policy_arn = "arn:aws:iam::aws:policy/${each.key}"
 }
 
+# The role Auto Mode's nodes run with.
+resource "aws_iam_role" "eks_node" {
+  name = "${local.name}-eks-node"
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect    = "Allow"
+      Principal = { Service = "ec2.amazonaws.com" }
+      Action    = "sts:AssumeRole"
+    }]
+  })
+}
+
+resource "aws_iam_role_policy_attachment" "eks_node" {
+  for_each = toset([
+    "AmazonEKSWorkerNodeMinimalPolicy",
+    "AmazonEC2ContainerRegistryPullOnly",
+  ])
+
+  role       = aws_iam_role.eks_node.name
+  policy_arn = "arn:aws:iam::aws:policy/${each.key}"
+}
+
 # Floci runs the cluster as one K3s container.
 # Auto Mode is on, so a Service of type LoadBalancer gets a Network Load Balancer, as on AWS.
 resource "aws_eks_cluster" "main" {
@@ -38,8 +61,12 @@ resource "aws_eks_cluster" "main" {
   }
 
   # Auto Mode: compute, block storage and load balancing are switched on together.
+  # Floci can't start Auto Mode nodes, so the cluster's own node runs every pod.
+  # Without these pools Floci would keep that node for itself and pods would wait forever.
   compute_config {
-    enabled = true # no node pools, so no extra nodes: the cluster's one node runs every pod
+    enabled       = true
+    node_pools    = ["general-purpose", "system"]
+    node_role_arn = aws_iam_role.eks_node.arn
   }
 
   kubernetes_network_config {
@@ -58,7 +85,7 @@ resource "aws_eks_cluster" "main" {
     subnet_ids = [for s in aws_subnet.main : s.id]
   }
 
-  depends_on = [aws_iam_role_policy_attachment.eks_cluster]
+  depends_on = [aws_iam_role_policy_attachment.eks_cluster, aws_iam_role_policy_attachment.eks_node]
 }
 
 # kubectl signs in with an IAM user's key, through `aws eks get-token`, as on real EKS.
