@@ -1,0 +1,8 @@
+# Wraps the official Traefik chart: the cluster's front door, behind its load balancer.
+apiVersion: v2
+name: traefik
+version: 1.0.0
+dependencies:
+  - name: traefik
+    version: 43.3.1 # Traefik v3.8.2
+    repository: https://traefik.github.io/charts

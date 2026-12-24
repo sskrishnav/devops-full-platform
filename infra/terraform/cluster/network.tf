@@ -18,5 +18,9 @@ resource "aws_subnet" "main" {
   vpc_id            = aws_vpc.main.id
   cidr_block        = each.value
   availability_zone = "${var.region}${each.key}"
-  tags              = { Name = "${local.name}-${each.key}" }
+
+  tags = {
+    Name                              = "${local.name}-${each.key}"
+    "kubernetes.io/role/internal-elb" = "1" # internal load balancers go here
+  }
 }

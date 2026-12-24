@@ -3,3 +3,9 @@ replicas: 1
 resources:
   requests: { cpu: 10m, memory: 16Mi }
   limits: { memory: 32Mi }
+
+# Traefik's Gateway, which the route attaches to (gitops/platform/traefik).
+gateway:
+  name: traefik-gateway
+  namespace: traefik
+  listener: websecure

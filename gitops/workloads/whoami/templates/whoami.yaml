@@ -1,19 +1,19 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: whoami
+  name: {{ .Release.Name }}
 spec:
   replicas: {{ .Values.replicas }}
   selector:
     matchLabels:
-      app: whoami
+      app: {{ .Release.Name }}
   template:
     metadata:
       labels:
-        app: whoami
+        app: {{ .Release.Name }}
     spec:
       containers:
-        - name: whoami
+        - name: {{ .Release.Name }}
           image: "{{ .Values.image }}"
           ports:
             - containerPort: 80
@@ -31,10 +31,10 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: whoami
+  name: {{ .Release.Name }}
 spec:
   selector:
-    app: whoami
+    app: {{ .Release.Name }}
   ports:
     - port: 80
       targetPort: 80

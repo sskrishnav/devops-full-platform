@@ -10,14 +10,6 @@ set -euo pipefail
 cd "$(dirname "$0")/.." # run from the repo root
 source scripts/common.sh
 
-# Local port for each cluster's Argo CD. A new environment is one more line.
-argocd_port() {
-  case $1 in
-    dev) echo 8081 ;;
-    prod) echo 8082 ;;
-  esac
-}
-
 # Argo CD deploys from GitHub, so install from the same commits.
 update_repo() {
   say "Pulling the latest commits"
@@ -38,7 +30,17 @@ create_cluster() {
   terraform -chdir=infra/terraform/cluster apply -auto-approve -var-file="envs/$env.tfvars"
 }
 
-# Gets the version pinned in Chart.yaml. Unlike "build", it needs no "helm repo add".
+# cert-manager signs the HTTPS certificates with your mkcert CA, which your browser trusts.
+install_local_ca() {
+  local env=$1
+  local caroot
+  caroot=$(mkcert -CAROOT)
+  say "$env: installing your local CA (mkcert)"
+  helm upgrade --install local-ca gitops/bootstrap/local-ca --set-file cert="$caroot/rootCA.pem" --set-file key="$caroot/rootCA-key.pem" --namespace cert-manager --create-namespace --kubeconfig "$(kubeconfig_file "$env")"
+}
+
+# Only Argo CD's chart is needed here, because this script installs it. Argo CD fetches
+# every other chart itself. Gets the version pinned in Chart.yaml; needs no "helm repo add".
 download_argocd_chart() {
   say "Downloading the Argo CD chart"
   helm dependency update gitops/platform/argocd
@@ -47,7 +49,7 @@ download_argocd_chart() {
 install_argocd() {
   local env=$1
   say "$env: installing Argo CD"
-  helm upgrade --install argocd gitops/platform/argocd --namespace argocd --create-namespace --wait --kubeconfig "$(kubeconfig_file "$env")"
+  helm upgrade --install argocd gitops/platform/argocd --values "gitops/platform/argocd/values-$env.yaml" --namespace argocd --create-namespace --wait --kubeconfig "$(kubeconfig_file "$env")"
 }
 
 # From here on Argo CD deploys everything in gitops/, itself included.
@@ -57,24 +59,35 @@ point_argocd_at_gitops() {
   kubectl apply -f "gitops/bootstrap/$env.yaml" --kubeconfig "$(kubeconfig_file "$env")"
 }
 
-# Port-forwards Argo CD in the background and prints how to log in.
-open_argocd() {
+# The first run takes a few minutes: Argo CD installs everything, then the load balancer comes up.
+wait_for_apps() {
   local env=$1
-  local port password
-  port=$(argocd_port "$env")
-  password=$(argocd admin initial-password -n argocd --kubeconfig "$(kubeconfig_file "$env")" | head -1)
+  say "$env: waiting until Argo CD has deployed everything"
+  kubectl wait --for=create service/traefik -n traefik --timeout=10m --kubeconfig "$(kubeconfig_file "$env")"
+  kubectl wait --for=jsonpath='{.status.health.status}'=Healthy applications --all -n argocd --timeout=10m --kubeconfig "$(kubeconfig_file "$env")"
+  kubectl wait --for=create httproute/argocd -n argocd --timeout=10m --kubeconfig "$(kubeconfig_file "$env")"
+}
 
-  stop_port_forwards "$env"
-  kubectl -n argocd port-forward svc/argocd-server "$port:443" --kubeconfig "$(kubeconfig_file "$env")" > /dev/null 2>&1 &
+# Prints every app's address (one per route) and the Argo CD login.
+show_urls() {
+  local env=$1
+  local kubeconfig port password host
+  kubeconfig=$(kubeconfig_file "$env")
+  port=$(kubectl get service traefik -n traefik -o jsonpath='{.spec.ports[?(@.name=="websecure")].port}' --kubeconfig "$kubeconfig")
+  password=$(argocd admin initial-password -n argocd --kubeconfig "$kubeconfig" | head -1)
 
-  echo "  $env Argo CD:  https://localhost:$port   user: admin   password: $password"
+  for host in $(kubectl get httproutes -A -o jsonpath='{.items[*].spec.hostnames[*]}' --kubeconfig "$kubeconfig"); do
+    echo "  https://$host:$port"
+  done
+  echo "  Argo CD login: admin / $password"
 }
 
 # ---- main ----
 
 environments=("${@:-dev}") # the environments given, or dev
 
-check_tools git docker terraform aws helm kubectl argocd
+check_tools git docker terraform aws helm kubectl argocd mkcert
+check_local_ca
 for env in "${environments[@]}"; do
   check_environment "$env"
 done
@@ -86,14 +99,20 @@ download_argocd_chart
 
 for env in "${environments[@]}"; do
   create_cluster "$env"
+  install_local_ca "$env"
   install_argocd "$env"
   point_argocd_at_gitops "$env"
 done
 
-say "Done. Open in your browser (accept the self-signed certificate warning):"
 for env in "${environments[@]}"; do
-  open_argocd "$env"
+  wait_for_apps "$env"
 done
+
+say "Done. Open in your browser:"
+for env in "${environments[@]}"; do
+  show_urls "$env"
+done
+echo "  Floci console: http://localhost:4566/_floci/ui"
 
 say "Point kubectl at a cluster with:"
 for env in "${environments[@]}"; do

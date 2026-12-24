@@ -1,0 +1,7 @@
+# Gateway API: the HTTPRoute, Gateway and other kinds Traefik routes with.
+# Holds one Argo CD app that installs them straight from the Gateway API repo:
+# https://github.com/kubernetes-sigs/gateway-api/tree/v1.7.1/config/crd
+apiVersion: v2
+name: gateway-api
+version: 1.0.0
+appVersion: v1.7.1

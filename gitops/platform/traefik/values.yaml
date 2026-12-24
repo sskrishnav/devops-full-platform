@@ -1,0 +1,39 @@
+# One wildcard certificate for every app (templates/certificate.yaml). domain is set per environment.
+certificate:
+  issuer: local-ca # the ClusterIssuer from the cert-manager chart
+  secretName: wildcard-tls # also in gateway.listeners.websecure.certificateRefs below
+
+# Settings for the official chart go under "traefik:".
+traefik:
+  providers:
+    kubernetesGateway:
+      enabled: true # route with Gateway API (HTTPRoute)
+
+  # HTTPS for every app, with the wildcard certificate from templates/certificate.yaml.
+  gateway:
+    listeners:
+      web: null # HTTPS only
+      websecure:
+        port: 8443
+        protocol: HTTPS
+        namespacePolicy:
+          from: All # apps in any namespace can add routes
+        certificateRefs:
+          - name: wildcard-tls # = certificate.secretName above
+
+  ports:
+    web:
+      expose:
+        default: false # HTTPS only
+    # websecure's exposedPort (the load balancer port) is set per environment
+
+  # An internal Network Load Balancer, made by EKS Auto Mode.
+  service:
+    annotations:
+      service.beta.kubernetes.io/aws-load-balancer-scheme: internal
+    spec:
+      loadBalancerClass: eks.amazonaws.com/nlb
+
+  resources:
+    requests: { cpu: 50m, memory: 64Mi }
+    limits: { memory: 128Mi }

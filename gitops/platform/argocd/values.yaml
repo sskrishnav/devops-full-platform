@@ -1,7 +1,22 @@
+# Traefik's Gateway, which the route attaches to (gitops/platform/traefik). domain is set per environment.
+gateway:
+  name: traefik-gateway
+  namespace: traefik
+  listener: websecure
+
+# Where the route sends traffic: the Argo CD UI's Service, made by the official chart.
+route:
+  service: argocd-server
+  port: 80
+
 # Settings for the official chart go under "argo-cd:".
 argo-cd:
   dex:
     enabled: false # no single sign-on
+
+  configs:
+    params:
+      server.insecure: true # plain HTTP inside the cluster: Traefik does the HTTPS
 
   # Memory limits so no part can starve the node. No CPU limits: they only slow bursts down.
   controller:

@@ -1,4 +1,4 @@
-# The role EKS assumes to manage the cluster.
+# The role EKS assumes to manage the cluster. Auto Mode needs the four extra policies.
 resource "aws_iam_role" "eks_cluster" {
   name = "${local.name}-eks-cluster"
   assume_role_policy = jsonencode({
@@ -12,15 +12,47 @@ resource "aws_iam_role" "eks_cluster" {
 }
 
 resource "aws_iam_role_policy_attachment" "eks_cluster" {
+  for_each = toset([
+    "AmazonEKSClusterPolicy",
+    "AmazonEKSComputePolicy",
+    "AmazonEKSBlockStoragePolicy",
+    "AmazonEKSLoadBalancingPolicy",
+    "AmazonEKSNetworkingPolicy",
+  ])
+
   role       = aws_iam_role.eks_cluster.name
-  policy_arn = "arn:aws:iam::aws:policy/AmazonEKSClusterPolicy"
+  policy_arn = "arn:aws:iam::aws:policy/${each.key}"
 }
 
 # Floci runs the cluster as one K3s container.
+# Auto Mode is on, so a Service of type LoadBalancer gets a Network Load Balancer, as on AWS.
 resource "aws_eks_cluster" "main" {
   name     = local.name
   version  = var.kubernetes_version
   role_arn = aws_iam_role.eks_cluster.arn
+
+  bootstrap_self_managed_addons = false # Auto Mode requires it
+
+  access_config {
+    authentication_mode = "API" # kubectl access comes from access entries (below)
+  }
+
+  # Auto Mode: compute, block storage and load balancing are switched on together.
+  compute_config {
+    enabled = true # no node pools, so no extra nodes: the cluster's one node runs every pod
+  }
+
+  kubernetes_network_config {
+    elastic_load_balancing {
+      enabled = true
+    }
+  }
+
+  storage_config {
+    block_storage {
+      enabled = true
+    }
+  }
 
   vpc_config {
     subnet_ids = [for s in aws_subnet.main : s.id]
@@ -37,6 +69,22 @@ resource "aws_iam_user" "kube_admin" {
 
 resource "aws_iam_access_key" "kube_admin" {
   user = aws_iam_user.kube_admin.name
+}
+
+# Makes that user a cluster admin.
+resource "aws_eks_access_entry" "kube_admin" {
+  cluster_name  = aws_eks_cluster.main.name
+  principal_arn = aws_iam_user.kube_admin.arn
+}
+
+resource "aws_eks_access_policy_association" "kube_admin" {
+  cluster_name  = aws_eks_cluster.main.name
+  principal_arn = aws_eks_access_entry.kube_admin.principal_arn
+  policy_arn    = "arn:aws:eks::aws:cluster-access-policy/AmazonEKSClusterAdminPolicy"
+
+  access_scope {
+    type = "cluster"
+  }
 }
 
 # Holds the access key, so it is written readable by you only and is git-ignored (kubeconfig*).
@@ -75,4 +123,6 @@ resource "local_sensitive_file" "kubeconfig" {
       context = { cluster = local.name, user = aws_iam_user.kube_admin.name }
     }]
   })
+
+  depends_on = [aws_eks_access_policy_association.kube_admin] # usable as soon as it exists
 }

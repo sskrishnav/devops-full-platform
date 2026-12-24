@@ -5,9 +5,11 @@
 | Folder | Creates | State |
 |---|---|---|
 | `terraform/state/` | The S3 bucket for Terraform state (once) | Local file, git-ignored |
-| `terraform/cluster/` | Per environment: VPC, 2 subnets, IAM, EKS cluster, `kubeconfig-<env>` | In that bucket, one workspace per environment, locked during a run |
+| `terraform/cluster/` | Per environment: VPC, 2 subnets, IAM, EKS cluster in Auto Mode, an access entry for kubectl, `kubeconfig-<env>` | In that bucket, one workspace per environment, locked during a run |
 
-Floci runs each EKS cluster as a real Docker container (K3s). Argo CD is not Terraform's job: `scripts/up.sh` installs it with Helm, then Argo CD runs itself from [`gitops/`](../gitops).
+Floci runs each EKS cluster as a real Docker container (K3s). Auto Mode gives a Service of type LoadBalancer a Network Load Balancer, as on AWS. Floci serves each load balancer on its own port, published in [`floci/docker-compose.yml`](floci/docker-compose.yml): 8443 for dev, 9443 for prod.
+
+Argo CD is not Terraform's job: `scripts/up.sh` installs it with Helm, then Argo CD runs itself from [`gitops/`](../gitops).
 
 [`scripts/up.sh` and `scripts/down.sh`](../scripts) run every step below.
 
@@ -42,11 +44,15 @@ export KUBECONFIG=$(terraform output -raw kubeconfig)
 kubectl get nodes                                 # one node, Ready
 cd ../../..
 
+# Your mkcert CA, which cert-manager signs the HTTPS certificates with
+helm upgrade --install local-ca gitops/bootstrap/local-ca --set-file cert="$(mkcert -CAROOT)/rootCA.pem" --set-file key="$(mkcert -CAROOT)/rootCA-key.pem" --namespace cert-manager --create-namespace
+
 # Argo CD, then what it should deploy
 helm dependency update gitops/platform/argocd
-helm upgrade --install argocd gitops/platform/argocd --namespace argocd --create-namespace --wait
+helm upgrade --install argocd gitops/platform/argocd --values gitops/platform/argocd/values-dev.yaml --namespace argocd --create-namespace --wait
 kubectl apply -f gitops/bootstrap/dev.yaml
-kubectl get applications -n argocd                # argocd and whoami, Synced and Healthy
+kubectl get applications -n argocd                # argocd, cert-manager, gateway-api(-crds), traefik, whoami: Synced, Healthy
+kubectl get service traefik -n traefik            # EXTERNAL-IP: the load balancer's name
 
 # Remove the cluster (Argo CD goes with it)
 terraform -chdir=infra/terraform/cluster destroy -var-file=envs/dev.tfvars
@@ -65,4 +71,4 @@ aws sts get-caller-identity          # account 000000000000 means Floci
 
 ## Versions
 
-Floci and every image it starts are pinned in [`floci/docker-compose.yml`](floci/docker-compose.yml). Terraform and providers are pinned in each layer's `versions.tf`, and Argo CD in [`gitops/platform/argocd/Chart.yaml`](../gitops/platform/argocd/Chart.yaml).
+Floci and every image it starts are pinned in [`floci/docker-compose.yml`](floci/docker-compose.yml). Terraform and providers are pinned in each layer's `versions.tf`. Argo CD, Traefik, cert-manager and Gateway API are pinned in their folder's `Chart.yaml` in [`gitops/platform/`](../gitops/platform).

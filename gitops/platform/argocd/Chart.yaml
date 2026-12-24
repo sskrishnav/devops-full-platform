@@ -4,5 +4,5 @@ name: argocd
 version: 1.0.0
 dependencies:
   - name: argo-cd
-    version: 10.20.13 # Argo CD v3.6.7
+    version: 10.20.14 # Argo CD v3.6.7
     repository: https://argoproj.github.io/argo-helm

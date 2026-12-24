@@ -39,3 +39,10 @@ spec:
         syncOptions:
           - CreateNamespace=true
           - ServerSideApply=true # Argo CD's own CRDs are too big for a normal apply
+        # Some apps need kinds another app installs (e.g. Gateway API): retry until they exist.
+        retry:
+          limit: 10
+          backoff:
+            duration: 10s
+            factor: 2
+            maxDuration: 3m

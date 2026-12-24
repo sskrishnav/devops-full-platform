@@ -1,0 +1,12 @@
+# One certificate for every app in this cluster, e.g. *.dev.localhost.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: {{ .Release.Name }}-wildcard
+spec:
+  secretName: {{ .Values.certificate.secretName }}
+  dnsNames:
+    - "*.{{ .Values.domain }}"
+  issuerRef:
+    kind: ClusterIssuer
+    name: {{ .Values.certificate.issuer }}

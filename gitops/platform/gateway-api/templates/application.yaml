@@ -1,0 +1,19 @@
+# Installs Gateway API from its own repo: the same files as its standard-install.yaml.
+# https://github.com/kubernetes-sigs/gateway-api/tree/v1.7.1/config/crd
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: {{ .Release.Name }}-crds
+  namespace: {{ .Values.argocdNamespace }}
+spec:
+  project: default
+  source:
+    {{- toYaml .Values.source | nindent 4 }}
+  destination:
+    server: https://kubernetes.default.svc
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true # the definitions are too big for a normal apply

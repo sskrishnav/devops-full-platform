@@ -1,0 +1,8 @@
+# Argo CD's namespace: it only picks up Applications made there.
+argocdNamespace: argocd
+
+# Where the Gateway API definitions come from.
+source:
+  repoURL: https://github.com/kubernetes-sigs/gateway-api.git
+  targetRevision: 1f723f2ee5474d6d375cecabe132415ed3ad0bef # v1.7.1
+  path: config/crd # the standard set

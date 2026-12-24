@@ -12,8 +12,10 @@ tfplan
 crash.log
 crash.*.log
 
-# Helm chart dependencies, downloaded by helm dependency build (Chart.lock pins them and is committed)
+# Helm chart dependencies and their lock files. Chart.yaml pins exact versions,
+# so a lock adds nothing, and a stale one would stop Argo CD from syncing.
 gitops/**/charts/
+gitops/**/Chart.lock
 
 # Floci's local AWS state (RDS passwords, S3 objects, EKS details)
 infra/floci/data/

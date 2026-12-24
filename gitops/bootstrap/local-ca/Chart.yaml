@@ -1,0 +1,6 @@
+# Your mkcert CA as a Secret, which cert-manager's issuer signs certificates with.
+# scripts/up.sh installs it, passing your mkcert files: the CA key stays on your
+# machine and out of Git, so Argo CD does not deploy this chart.
+apiVersion: v2
+name: local-ca
+version: 1.0.0

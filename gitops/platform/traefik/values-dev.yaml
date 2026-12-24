@@ -1,0 +1,5 @@
+domain: dev.localhost
+traefik:
+  ports:
+    websecure:
+      exposedPort: 8443 # also published in infra/floci/docker-compose.yml

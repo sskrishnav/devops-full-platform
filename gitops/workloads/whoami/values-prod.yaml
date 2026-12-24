@@ -1,1 +1,2 @@
+domain: prod.localhost
 replicas: 2

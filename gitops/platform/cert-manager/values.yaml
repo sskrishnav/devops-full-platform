@@ -1,0 +1,27 @@
+# The ClusterIssuer other charts ask for certificates (templates/cluster-issuer.yaml).
+issuer:
+  name: local-ca
+  caSecret: local-ca # your mkcert CA, from the gitops/bootstrap/local-ca chart
+
+# Settings for the official chart go under "cert-manager:".
+cert-manager:
+  crds:
+    enabled: true
+
+  startupapicheck:
+    enabled: false # a one-off check Job that Argo CD would rerun on every sync
+
+  # Memory limits so no part can starve the node. No CPU limits: they only slow bursts down.
+  resources:
+    requests: { cpu: 25m, memory: 64Mi }
+    limits: { memory: 128Mi }
+
+  webhook:
+    resources:
+      requests: { cpu: 10m, memory: 32Mi }
+      limits: { memory: 64Mi }
+
+  cainjector:
+    resources:
+      requests: { cpu: 10m, memory: 64Mi }
+      limits: { memory: 128Mi }
