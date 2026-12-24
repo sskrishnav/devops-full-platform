@@ -13,14 +13,7 @@ kubectl get nodes                                            # one node, Ready
 kubectl get applications -n argocd                           # one app per folder in gitops/
 ```
 
-Argo CD's web UI, for the cluster your `KUBECONFIG` points at:
-
-```bash
-argocd admin initial-password -n argocd                      # password for user "admin"
-kubectl -n argocd port-forward svc/argocd-server 8080:443    # then open https://localhost:8080
-```
-
-The browser warns about the certificate: Argo CD uses a self-signed one for now.
+`up.sh` ends by opening Argo CD's web UI in the background and printing its address, user and password: https://localhost:8081 for dev, https://localhost:8082 for prod. The browser warns about the certificate: Argo CD uses a self-signed one for now. If the page stops loading, run `up.sh` again.
 
 When you are done:
 

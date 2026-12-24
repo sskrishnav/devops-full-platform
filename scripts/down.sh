@@ -43,6 +43,7 @@ done
 start_floci # Terraform needs Floci to delete anything
 
 for env in "${environments[@]}"; do
+  stop_port_forwards "$env"
   remove_cluster "$env"
 done
 
