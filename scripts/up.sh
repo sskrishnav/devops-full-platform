@@ -30,9 +30,10 @@ create_cluster() {
   terraform -chdir=infra/terraform/cluster apply -auto-approve -var-file="envs/$env.tfvars"
 }
 
+# Gets the version pinned in Chart.yaml. Unlike "build", it needs no "helm repo add".
 download_argocd_chart() {
   say "Downloading the Argo CD chart"
-  helm dependency build gitops/platform/argocd
+  helm dependency update gitops/platform/argocd
 }
 
 install_argocd() {

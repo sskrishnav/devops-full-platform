@@ -43,7 +43,7 @@ kubectl get nodes                                 # one node, Ready
 cd ../../..
 
 # Argo CD, then what it should deploy
-helm dependency build gitops/platform/argocd
+helm dependency update gitops/platform/argocd
 helm upgrade --install argocd gitops/platform/argocd --namespace argocd --create-namespace --wait
 kubectl apply -f gitops/bootstrap/dev.yaml
 kubectl get applications -n argocd                # argocd and whoami, Synced and Healthy

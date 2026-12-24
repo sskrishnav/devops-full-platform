@@ -17,5 +17,6 @@ Each folder has a `Chart.yaml`, a `values.yaml` for all environments, and option
 If a bad push breaks Argo CD and it can't fix itself, fix the files and apply them by hand:
 
 ```bash
+helm dependency update gitops/platform/argocd
 helm upgrade argocd gitops/platform/argocd --namespace argocd
 ```
