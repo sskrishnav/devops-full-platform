@@ -66,12 +66,17 @@ point_argocd_at_gitops() {
 }
 
 # The first run takes a few minutes: Argo CD installs everything, then the load balancer comes up.
+# Apps still unhealthy after 10 minutes are listed; the run then prints the URLs and ends with an error.
 wait_for_apps() {
   local env=$1
   say "$env: waiting until Argo CD has deployed everything"
   kubectl wait --for=create service/traefik -n traefik --timeout=10m --kubeconfig "$(kubeconfig_file "$env")"
-  kubectl wait --for=jsonpath='{.status.health.status}'=Healthy applications --all -n argocd --timeout=10m --kubeconfig "$(kubeconfig_file "$env")"
   kubectl wait --for=create httproute/argocd -n argocd --timeout=10m --kubeconfig "$(kubeconfig_file "$env")"
+  if ! kubectl wait --for=jsonpath='{.status.health.status}'=Healthy applications --all -n argocd --timeout=10m --kubeconfig "$(kubeconfig_file "$env")"; then
+    say "$env: not every app is healthy (see HEALTH STATUS):"
+    kubectl get applications -n argocd --kubeconfig "$(kubeconfig_file "$env")"
+    all_healthy=false
+  fi
 }
 
 # Prints every app's address (one per route) and the Argo CD login.
@@ -110,6 +115,7 @@ for env in "${environments[@]}"; do
   point_argocd_at_gitops "$env"
 done
 
+all_healthy=true # wait_for_apps sets it to false
 for env in "${environments[@]}"; do
   wait_for_apps "$env"
 done
@@ -124,3 +130,8 @@ say "Point kubectl at a cluster with:"
 for env in "${environments[@]}"; do
   echo "  export KUBECONFIG=$PWD/$(kubeconfig_file "$env")"
 done
+
+if [ "$all_healthy" = false ]; then
+  say "Some apps are not healthy: see the list above, or open Argo CD"
+  exit 1
+fi

@@ -88,6 +88,14 @@ resource "aws_eks_cluster" "main" {
   depends_on = [aws_iam_role_policy_attachment.eks_cluster, aws_iam_role_policy_attachment.eks_node]
 }
 
+# The agent behind EKS Pod Identity, which gives pods an IAM role (ACK in ack-rds.tf).
+# shortcut: Auto Mode has it built in, but Floci 2.7.0 only hands out credentials with this add-on;
+# remove it once Floci's next release (Auto Mode support is already in its main branch) is in.
+resource "aws_eks_addon" "pod_identity_agent" {
+  cluster_name = aws_eks_cluster.main.name
+  addon_name   = "eks-pod-identity-agent"
+}
+
 # kubectl signs in with an IAM user's key, through `aws eks get-token`, as on real EKS.
 # Floci rejects the shared test/test key here, because the token grants cluster-admin.
 resource "aws_iam_user" "kube_admin" {

@@ -30,6 +30,9 @@ services:
       # A database answers at its own address in its VPC, as on AWS, so the cluster's pods reach it.
       # https://floci.io/floci/services/rds/
       FLOCI_SERVICES_RDS_ENDPOINTS_IN_VPC: "true"
+      # HTTPS next to HTTP. Needed for EKS Pod Identity: Kubernetes only calls Floci's
+      # credentials webhook over HTTPS. https://floci.io/floci/services/eks/
+      FLOCI_TLS_ENABLED: "true"
       # Registry behind Floci's ECR; it starts with the first EKS cluster.
       FLOCI_SERVICES_ECR_REGISTRY_IMAGE: registry:2.8.3
       FLOCI_SERVICES_ECR_KEEP_RUNNING_ON_SHUTDOWN: "false" # docker compose down stops it too
