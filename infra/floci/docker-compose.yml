@@ -27,6 +27,9 @@ services:
       #      https://floci.io/floci/services/eks/
       FLOCI_SERVICES_EKS_IMAGE_TEMPLATE: rancher/k3s:v%s.4-k3s1
       FLOCI_SERVICES_RDS_DEFAULT_POSTGRES_IMAGE: postgres:19.0-alpine
+      # A database answers at its own address in its VPC, as on AWS, so the cluster's pods reach it.
+      # https://floci.io/floci/services/rds/
+      FLOCI_SERVICES_RDS_ENDPOINTS_IN_VPC: "true"
       # Registry behind Floci's ECR; it starts with the first EKS cluster.
       FLOCI_SERVICES_ECR_REGISTRY_IMAGE: registry:2.8.3
       FLOCI_SERVICES_ECR_KEEP_RUNNING_ON_SHUTDOWN: "false" # docker compose down stops it too

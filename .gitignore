@@ -17,6 +17,12 @@ crash.*.log
 gitops/**/charts/
 gitops/**/Chart.lock
 
+# Python: virtual environments and caches (uv.lock IS committed)
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+
 # Floci's local AWS state (RDS passwords, S3 objects, EKS details)
 infra/floci/data/
 

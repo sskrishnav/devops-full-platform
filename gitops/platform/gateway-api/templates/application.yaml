@@ -6,7 +6,7 @@ metadata:
   name: {{ .Release.Name }}-crds
   namespace: {{ .Values.argocdNamespace }}
 spec:
-  project: default
+  project: {{ .Values.project }}
   source:
     {{- toYaml .Values.source | nindent 4 }}
   destination:

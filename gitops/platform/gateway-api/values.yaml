@@ -1,6 +1,9 @@
 # Argo CD's namespace: it only picks up Applications made there.
 argocdNamespace: argocd
 
+# The Argo CD project the app goes in (gitops/bootstrap/projects.yaml).
+project: platform
+
 # Where the Gateway API definitions come from.
 source:
   repoURL: https://github.com/kubernetes-sigs/gateway-api.git

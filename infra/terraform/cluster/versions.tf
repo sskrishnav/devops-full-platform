@@ -43,9 +43,11 @@ provider "aws" {
   skip_requesting_account_id  = true
 
   endpoints {
-    ec2 = var.floci_endpoint
-    eks = var.floci_endpoint
-    iam = var.floci_endpoint
-    sts = var.floci_endpoint
+    ec2            = var.floci_endpoint
+    eks            = var.floci_endpoint
+    iam            = var.floci_endpoint
+    rds            = var.floci_endpoint
+    secretsmanager = var.floci_endpoint
+    sts            = var.floci_endpoint
   }
 }

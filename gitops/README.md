@@ -4,8 +4,8 @@ Every folder in `platform/` and `workloads/` is a small Helm chart. Argo CD turn
 
 | Folder | Contents |
 |---|---|
-| `bootstrap/` | What `scripts/up.sh` installs before Argo CD takes over: one ApplicationSet per cluster ("deploy every folder below"), and `local-ca`, your mkcert CA as a Secret (the key stays out of Git) |
-| `platform/` | Cluster tools: Argo CD, Traefik (the front door), cert-manager (HTTPS certificates), Gateway API (routing kinds) |
+| `bootstrap/` | What `scripts/up.sh` installs before Argo CD takes over: one ApplicationSet per cluster ("deploy every folder below"), the Argo CD projects `platform` and `workloads` (an app goes in the one named after its folder), and `local-ca`, your mkcert CA as a Secret (the key stays out of Git) |
+| `platform/` | Cluster tools: Argo CD, Traefik (the front door), cert-manager (HTTPS certificates), Gateway API (routing kinds), ACK for RDS (creates each service's database), External Secrets (makes database passwords inside the cluster) |
 | `workloads/` | Our apps, starting with the `whoami` test app |
 
 Each folder has a `Chart.yaml`, a `values.yaml` for all environments, and optionally `values-dev.yaml` / `values-prod.yaml` for what differs. The app and its namespace take the folder's name.

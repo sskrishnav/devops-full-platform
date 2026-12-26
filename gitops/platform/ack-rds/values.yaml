@@ -1,0 +1,22 @@
+# Settings for the official chart go under "rds-chart:".
+rds-chart:
+  aws:
+    region: us-east-1
+    # Floci only, remove on real AWS: where ACK finds the AWS API (RDS, and STS to learn
+    # its account). Floci's DNS answers this name inside the clusters.
+    endpoint_url: http://localhost.floci.io:4566
+    identity_endpoint_url: http://localhost.floci.io:4566
+    allow_unsafe_aws_endpoint_urls: true # plain HTTP, not an AWS address
+
+  # Terraform gives this account its IAM role (infra/terraform/cluster/ack-rds.tf).
+  serviceAccount:
+    name: ack-rds-controller
+
+  reconcile:
+    resources: [DBInstance] # the only kind the golden-path chart makes
+
+  # Memory limit so it can't starve the node. The chart's schema also demands a CPU limit
+  # (unlike our other add-ons), so its default of 100m stays.
+  resources:
+    requests: { cpu: 25m, memory: 64Mi }
+    limits: { memory: 128Mi }

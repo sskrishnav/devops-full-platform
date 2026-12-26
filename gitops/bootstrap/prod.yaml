@@ -19,7 +19,7 @@ spec:
     metadata:
       name: "{{ .path.basename }}" # app name = folder name
     spec:
-      project: default
+      project: "{{ index .path.segments 1 }}" # platform or workloads (projects.yaml)
       source:
         repoURL: https://github.com/sskrishnav/devops-full-platform.git
         targetRevision: main

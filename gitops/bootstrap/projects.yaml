@@ -1,0 +1,40 @@
+# Argo CD projects, the same in both clusters. The UI groups apps by project, and each project
+# limits what its apps may do. Project name = the folder under gitops/ the app comes from.
+# scripts/up.sh applies this file; run it again after changing it.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: platform
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io # kept while apps still use it
+spec:
+  description: Cluster tools every app relies on (gitops/platform)
+  sourceRepos:
+    - https://github.com/sskrishnav/devops-full-platform.git
+    - https://github.com/kubernetes-sigs/gateway-api.git # the gateway-api app installs from there
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: "*"
+  clusterResourceWhitelist: # CRDs, cluster roles, webhooks
+    - group: "*"
+      kind: "*"
+---
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: workloads
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  description: Our apps (gitops/workloads)
+  sourceRepos:
+    - https://github.com/sskrishnav/devops-full-platform.git
+  # shortcut: any namespace; give each team its own namespaces here once teams share the clusters.
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: "*"
+  clusterResourceWhitelist: # their own namespace, nothing else cluster-wide
+    - group: ""
+      kind: Namespace

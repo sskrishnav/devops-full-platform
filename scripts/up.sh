@@ -62,7 +62,7 @@ install_argocd() {
 point_argocd_at_gitops() {
   local env=$1
   say "$env: pointing Argo CD at gitops/"
-  kubectl apply -f "gitops/bootstrap/$env.yaml" --kubeconfig "$(kubeconfig_file "$env")"
+  kubectl apply -f gitops/bootstrap/projects.yaml -f "gitops/bootstrap/$env.yaml" --kubeconfig "$(kubeconfig_file "$env")"
 }
 
 # The first run takes a few minutes: Argo CD installs everything, then the load balancer comes up.

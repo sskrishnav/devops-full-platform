@@ -1,0 +1,9 @@
+# Wraps External Secrets Operator. It makes each service's database password in the cluster
+# (its Password generator) and, later, copies secrets in from AWS Secrets Manager.
+apiVersion: v2
+name: external-secrets
+version: 1.0.0
+dependencies:
+  - name: external-secrets
+    version: 3.0.0
+    repository: https://charts.external-secrets.io

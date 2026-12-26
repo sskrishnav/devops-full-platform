@@ -1,0 +1,9 @@
+# Wraps AWS Controllers for Kubernetes (ACK) for RDS: it turns DBInstance objects into real
+# RDS databases. The golden-path chart (platform/charts/service) makes those objects.
+apiVersion: v2
+name: ack-rds
+version: 1.0.0
+dependencies:
+  - name: rds-chart
+    version: 1.16.1 # rds-controller v1.16.1
+    repository: oci://public.ecr.aws/aws-controllers-k8s
