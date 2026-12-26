@@ -1,4 +1,5 @@
-# https://whoami.<domain>, through Traefik.
+{{- if .Values.route.enabled }}
+# https://<host>.<domain>, through Traefik.
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
@@ -9,8 +10,9 @@ spec:
       namespace: {{ .Values.gateway.namespace }}
       sectionName: {{ .Values.gateway.listener }}
   hostnames:
-    - "{{ .Release.Name }}.{{ .Values.domain }}"
+    - "{{ .Values.route.host | default .Release.Name }}.{{ required "domain is missing" .Values.domain }}"
   rules:
     - backendRefs:
         - name: {{ .Release.Name }}
           port: 80
+{{- end }}

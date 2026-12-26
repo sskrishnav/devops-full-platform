@@ -2,6 +2,8 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: {{ .Release.Name }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "3" # after the database (1) and its migration (2)
 spec:
   replicas: {{ .Values.replicas }}
   selector:
@@ -12,21 +14,21 @@ spec:
       labels:
         app: {{ .Release.Name }}
     spec:
+      {{- include "service.pod" . | nindent 6 }}
       containers:
-        - name: {{ .Release.Name }}
-          image: "{{ .Values.image }}"
+        - name: app
+          {{- include "service.container" . | nindent 10 }}
           ports:
-            - containerPort: 80
+            - name: http
+              containerPort: {{ .Values.port }}
           readinessProbe:
             httpGet:
               path: /health
-              port: 80
+              port: http
           livenessProbe:
             httpGet:
               path: /health
-              port: 80
-          resources:
-            {{- toYaml .Values.resources | nindent 12 }}
+              port: http
 ---
 apiVersion: v1
 kind: Service
@@ -36,5 +38,6 @@ spec:
   selector:
     app: {{ .Release.Name }}
   ports:
-    - port: 80
-      targetPort: 80
+    - name: http
+      port: 80 # other apps call http://<app>
+      targetPort: http

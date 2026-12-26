@@ -1,5 +1,5 @@
-# Prod cluster: one Argo CD app per folder in gitops/platform and gitops/workloads.
-# scripts/up.sh applies this file; run it again after changing it.
+# Prod cluster: one Argo CD app per platform tool (gitops/platform), and one per app
+# registered for prod (gitops/workloads/prod). scripts/up.sh applies this file; run it again after changing it.
 apiVersion: argoproj.io/v1alpha1
 kind: ApplicationSet
 metadata:
@@ -14,12 +14,11 @@ spec:
         revision: main
         directories:
           - path: gitops/platform/*
-          - path: gitops/workloads/*
   template:
     metadata:
       name: "{{ .path.basename }}" # app name = folder name
     spec:
-      project: "{{ index .path.segments 1 }}" # platform or workloads (projects.yaml)
+      project: platform # gitops/bootstrap/projects.yaml
       source:
         repoURL: https://github.com/sskrishnav/devops-full-platform.git
         targetRevision: main
@@ -40,6 +39,60 @@ spec:
           - CreateNamespace=true
           - ServerSideApply=true # Argo CD's own CRDs are too big for a normal apply
         # Some apps need kinds another app installs (e.g. Gateway API): retry until they exist.
+        retry:
+          limit: 10
+          backoff:
+            duration: 10s
+            factor: 2
+            maxDuration: 3m
+---
+# One app per file in gitops/workloads/prod, built from the golden-path chart. Later files win:
+# the app's own settings, then its registration (namespace, version), then prod's settings.
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: prod-workloads
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - git:
+        repoURL: https://github.com/sskrishnav/devops-full-platform.git
+        revision: main
+        files:
+          - path: gitops/workloads/prod/*.yaml
+  template:
+    metadata:
+      name: '{{ .path.filename | trimSuffix ".yaml" }}' # app name = file name
+      finalizers:
+        - resources-finalizer.argocd.argoproj.io # unregistering an app deletes what it made, database too
+    spec:
+      project: workloads # gitops/bootstrap/projects.yaml
+      sources:
+        - repoURL: https://github.com/sskrishnav/devops-full-platform.git
+          targetRevision: main
+          path: platform/charts/service
+          helm:
+            valueFiles:
+              - '$repo/apps/{{ .path.filename | trimSuffix ".yaml" }}/deploy.yaml'
+              - '$repo/apps/{{ .path.filename | trimSuffix ".yaml" }}/deploy-prod.yaml'
+              - "$repo/gitops/workloads/prod/{{ .path.filename }}"
+              - $repo/gitops/environments/prod.yaml
+            ignoreMissingValueFiles: true # deploy-prod.yaml is optional
+        - repoURL: https://github.com/sskrishnav/devops-full-platform.git
+          targetRevision: main
+          ref: repo # $repo above: value files from outside the chart's folder
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: "{{ .namespace }}" # from the registration
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+          - CreateNamespace=true
+          - ServerSideApply=true # Argo CD changes only fields it set: ACK adds DB_HOST to a ConfigMap
         retry:
           limit: 10
           backoff:

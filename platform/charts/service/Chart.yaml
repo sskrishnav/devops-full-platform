@@ -1,0 +1,4 @@
+# The golden path: everything an app needs to run, from its small apps/<app>/deploy.yaml.
+apiVersion: v2
+name: service
+version: 1.0.0

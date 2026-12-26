@@ -1,0 +1,11 @@
+# whoami: a ready-made test app that replies with its own details. No code here, just how to run it.
+image:
+  repository: traefik/whoami
+port: 8080
+env:
+  WHOAMI_PORT_NUMBER: "8080" # its default, 80, needs root
+resources:
+  requests: { cpu: 10m, memory: 16Mi }
+  limits: { memory: 32Mi }
+route:
+  enabled: true

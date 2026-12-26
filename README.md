@@ -27,7 +27,7 @@ To use kubectl:
 ```bash
 export KUBECONFIG=$PWD/infra/terraform/cluster/kubeconfig-dev
 kubectl get nodes                                            # one node, Ready
-kubectl get applications -n argocd                           # one app per folder in gitops/
+kubectl get applications -n argocd                           # one per platform tool and per registered app
 ```
 
 When you are done:
@@ -46,7 +46,6 @@ Laptop (Docker)
  │                      Terraform, per environment ──► VPC + EKS cluster (Auto Mode)
  │                      Helm, once per cluster ──► Argo CD, which then deploys gitops/
  │                        dev cluster                    prod cluster
- └─ Docker Compose ──► mini-shop on its own, no Floci or Kubernetes
 
 Browser ──► https://<app>.dev.localhost:8443 ──► load balancer (NLB) ──► Traefik ──► app
 
@@ -64,8 +63,9 @@ Pods ──► Alloy ──► Mimir / Loki / Tempo (stored in S3) ──► Gra
 |---|---|
 | `scripts/` | `up.sh` and `down.sh`: start and stop everything |
 | `infra/` | Floci (Docker Compose) and Terraform: the state bucket, then each cluster |
-| `apps/` | The five Python (FastAPI) services, each with a Dockerfile and tests, plus Docker Compose |
-| `gitops/` | What Argo CD deploys, one Helm chart per folder: cluster tools in `platform/`, apps in `workloads/` |
+| `apps/` | One folder per app: its code, tests, Dockerfile and a `deploy.yaml` saying how to run it |
+| `platform/` | What every app gets: the golden-path Helm chart that turns a `deploy.yaml` into a running app with its database |
+| `gitops/` | What Argo CD deploys: cluster tools in `platform/`, and in `workloads/` which app runs where, at which version |
 | `.github/workflows/` | CI: secret scanning, then build, deploy and promotion to prod |
 
 ## Requirements

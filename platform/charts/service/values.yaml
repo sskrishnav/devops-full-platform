@@ -1,0 +1,50 @@
+# Defaults for every app. Argo CD layers on top, in this order:
+#   apps/<app>/deploy.yaml and deploy-<env>.yaml   the app's own settings (below)
+#   gitops/workloads/<env>/<app>.yaml              which version runs (image.tag)
+#   gitops/environments/<env>.yaml                 the environment's settings, which win
+
+# ---- Set by the app ----
+
+port: 8000 # the app listens here and answers GET /health
+replicas: 1
+env: {} # extra environment variables, NAME: value
+resources:
+  requests: { cpu: 25m, memory: 96Mi }
+  limits: { memory: 192Mi } # no CPU limit: it only slows bursts down
+
+# A Postgres database of its own. The app gets DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD.
+database:
+  enabled: false
+  storageGB: 20 # the least RDS allows for Postgres
+  migrate: [] # command that updates the tables, run before each deploy
+
+# A check of the running app, run after each deploy.
+smokeTest:
+  enabled: false
+  command: []
+
+# An HTTPS address: https://<host>.<domain>
+route:
+  enabled: false
+  host: "" # default: the app's name
+
+# ---- Set by the platform ----
+
+image:
+  registry: ghcr.io/sskrishnav # an app's image is <registry>/<app>:<tag>, built by CI
+  repository: "" # only for a ready-made image, instead of <registry>/<app>
+  tag: "" # gitops/workloads/<env>/<app>.yaml
+
+domain: "" # gitops/environments/<env>.yaml
+
+# Traefik's Gateway, which routes attach to (gitops/platform/traefik).
+gateway:
+  name: traefik-gateway
+  namespace: traefik
+  listener: websecure
+
+# Where and how RDS runs the app's database, made through ACK (gitops/platform/ack-rds).
+rds:
+  namePrefix: "" # RDS name: <namePrefix>-<app>
+  subnetGroup: "" # infra/terraform/cluster/database.tf
+  instanceClass: db.t4g.micro

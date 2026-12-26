@@ -1,0 +1,82 @@
+{{- if .Values.database.enabled }}
+# 0. A password, made once inside the cluster: Secret <app>-db, key "password".
+apiVersion: generators.external-secrets.io/v1alpha1
+kind: Password
+metadata:
+  name: {{ .Release.Name }}-db
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  length: 32
+  symbols: 0 # RDS refuses some symbols in passwords, so letters and digits only
+  noUpper: false
+  allowRepeat: true
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: {{ .Release.Name }}-db
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  refreshPolicy: CreatedOnce # never replaced: a new password would lock the app out of its database
+  target:
+    name: {{ .Release.Name }}-db
+  dataFrom:
+    - sourceRef:
+        generatorRef:
+          apiVersion: generators.external-secrets.io/v1alpha1
+          kind: Password
+          name: {{ .Release.Name }}-db
+---
+# The rest of the connection settings. ACK adds DB_HOST once RDS gives the database an address.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-db
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+data:
+  DB_PORT: "5432"
+  DB_NAME: app
+  DB_USER: app
+---
+# 1. The database itself, in RDS. Argo CD waits until ACK reports it ready.
+apiVersion: rds.services.k8s.aws/v1alpha1
+kind: DBInstance
+metadata:
+  name: {{ .Release.Name }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  dbInstanceIdentifier: {{ required "rds.namePrefix is missing" .Values.rds.namePrefix }}-{{ .Release.Name }}
+  dbSubnetGroupName: {{ required "rds.subnetGroup is missing" .Values.rds.subnetGroup }}
+  dbInstanceClass: {{ .Values.rds.instanceClass }}
+  allocatedStorage: {{ .Values.database.storageGB }}
+  engine: postgres
+  # shortcut: no engineVersion, so Floci uses its Postgres image (19.0); pin it on real AWS.
+  dbName: app
+  masterUsername: app
+  masterUserPassword:
+    name: {{ .Release.Name }}-db
+    key: password
+  publiclyAccessible: false
+---
+apiVersion: services.k8s.aws/v1alpha1
+kind: FieldExport
+metadata:
+  name: {{ .Release.Name }}-db-host
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  from:
+    resource:
+      group: rds.services.k8s.aws
+      kind: DBInstance
+      name: {{ .Release.Name }}
+    path: .status.endpoint.address
+  to:
+    kind: configmap
+    name: {{ .Release.Name }}-db
+    key: DB_HOST
+{{- end }}

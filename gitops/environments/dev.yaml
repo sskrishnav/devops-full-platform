@@ -1,0 +1,5 @@
+# Dev's settings for every app built from platform/charts/service. They win over the apps' own.
+domain: dev.localhost
+rds:
+  namePrefix: mini-shop-dev # RDS names: mini-shop-dev-<app>
+  subnetGroup: mini-shop-dev # infra/terraform/cluster/database.tf

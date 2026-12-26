@@ -1,0 +1,23 @@
+{{- if and .Values.database.enabled .Values.database.migrate }}
+# 2. Updates the database's tables on every sync, before the new version starts.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ .Release.Name }}-migrate
+  annotations:
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/sync-wave: "2"
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation # the last run stays, for its logs
+spec:
+  backoffLimit: 2
+  activeDeadlineSeconds: 600
+  template:
+    spec:
+      {{- include "service.pod" . | nindent 6 }}
+      restartPolicy: Never
+      containers:
+        - name: migrate
+          {{- include "service.container" . | nindent 10 }}
+          command:
+            {{- toYaml .Values.database.migrate | nindent 12 }}
+{{- end }}

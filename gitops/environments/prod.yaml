@@ -1,0 +1,5 @@
+# Prod's settings for every app built from platform/charts/service. They win over the apps' own.
+domain: prod.localhost
+rds:
+  namePrefix: mini-shop-prod # RDS names: mini-shop-prod-<app>
+  subnetGroup: mini-shop-prod # infra/terraform/cluster/database.tf

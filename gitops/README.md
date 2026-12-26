@@ -1,24 +1,32 @@
 # gitops: what Argo CD deploys
 
-Every folder in `platform/` and `workloads/` is a small Helm chart. Argo CD turns each one into an app, in both clusters.
-
 | Folder | Contents |
 |---|---|
-| `bootstrap/` | What `scripts/up.sh` installs before Argo CD takes over: one ApplicationSet per cluster ("deploy every folder below"), the Argo CD projects `platform` and `workloads` (an app goes in the one named after its folder), and `local-ca`, your mkcert CA as a Secret (the key stays out of Git) |
-| `platform/` | Cluster tools: Argo CD, Traefik (the front door), cert-manager (HTTPS certificates), Gateway API (routing kinds), ACK for RDS (creates each service's database), External Secrets (makes database passwords inside the cluster) |
-| `workloads/` | Our apps, starting with the `whoami` test app |
+| `bootstrap/` | What `scripts/up.sh` installs before Argo CD takes over: per cluster, one ApplicationSet for the platform tools and one for the apps; the Argo CD projects `platform` and `workloads`; and `local-ca`, your mkcert CA as a Secret (the key stays out of Git) |
+| `platform/` | Cluster tools, one small Helm chart each: Argo CD, Traefik (the front door), cert-manager (HTTPS certificates), Gateway API (routing kinds), ACK for RDS (creates each app's database), External Secrets (makes database passwords inside the cluster) |
+| `workloads/` | Which app runs where: `workloads/<env>/<app>.yaml` registers an app from [`apps/`](../apps) in that environment, with its namespace and version |
+| `environments/` | Each environment's settings for the apps: domain, where databases go |
 
-Each folder has a `Chart.yaml`, a `values.yaml` for all environments, and optionally `values-dev.yaml` / `values-prod.yaml` for what differs. The app and its namespace take the folder's name.
+## Platform tools
+
+Each folder in `platform/` has a `Chart.yaml`, a `values.yaml` for all environments, and optionally `values-dev.yaml` / `values-prod.yaml` for what differs. The app and its namespace take the folder's name.
 
 - **Add** a folder and push: both clusters deploy it.
 - **Change** a file and push: Argo CD applies it within a few minutes, or at once with **Refresh** in its UI.
 - **Delete** a folder and push: Argo CD stops managing it, but leaves it running. Remove it with `kubectl delete namespace <name>`.
 
+## Apps
+
+Every app is built from the golden-path chart, [`platform/charts/service`](../platform/charts/service): its own `apps/<app>/deploy.yaml`, then its registration, then the environment's settings, which win.
+
+- **Register** an app in an environment: add `workloads/<env>/<app>.yaml` with its namespace and version, and push. From then on, CI updates the version for dev; promotion copies it to prod.
+- **Unregister** it: delete the file and push. Argo CD deletes the app and everything it made, its database too.
+
 ## Reaching an app
 
 Traffic enters through each cluster's load balancer to Traefik, which picks the app by hostname: `https://<app>.dev.localhost:8443` in dev, `https://<app>.prod.localhost:9443` in prod. One wildcard certificate per cluster covers every app.
 
-To give an app an address, copy `workloads/whoami/templates/route.yaml` and the `gateway` block of its `values.yaml`, then set `domain` in its `values-<env>.yaml`. The app gets `https://<chart name>.<domain>`.
+To give an app an address, set `route.enabled: true` in its `deploy.yaml`. It gets `https://<app>.<domain>`, or `route.host` in place of the app's name. A platform tool needs its own route template, as `platform/argocd` has.
 
 An app that needs kinds another app installs (a route needs Gateway API) fails its first sync and retries on its own.
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Deletes clusters; Argo CD and its apps go with them. The state bucket stays.
+# Deletes the apps (their databases with them), then the clusters. The state bucket stays.
 #
 # Usage:
 #   scripts/down.sh       both clusters, then stop Floci
@@ -8,6 +8,17 @@
 set -euo pipefail
 cd "$(dirname "$0")/.." # run from the repo root
 source scripts/common.sh
+
+# The apps' databases come from ACK, not Terraform, and would block Terraform from deleting
+# the network. Deleting the apps first makes ACK delete them; this waits until they are gone.
+remove_apps() {
+  local env=$1
+  local kubeconfig
+  kubeconfig=$(kubeconfig_file "$env")
+  [ -f "$kubeconfig" ] || return 0 # no cluster
+  say "$env: removing the apps and their databases"
+  kubectl delete applicationset "$env-workloads" -n argocd --cascade=foreground --ignore-not-found --timeout=10m --kubeconfig "$kubeconfig"
+}
 
 remove_cluster() {
   local env=$1
@@ -35,7 +46,7 @@ else
   stop_floci_after=false
 fi
 
-check_tools docker terraform aws
+check_tools docker terraform aws kubectl
 for env in "${environments[@]}"; do
   check_environment "$env"
 done
@@ -43,6 +54,7 @@ done
 start_floci # Terraform needs Floci to delete anything
 
 for env in "${environments[@]}"; do
+  remove_apps "$env"
   remove_cluster "$env"
 done
 
