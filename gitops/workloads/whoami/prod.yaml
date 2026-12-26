@@ -1,0 +1,4 @@
+# whoami runs in prod, in this namespace, at this version. Without this file it doesn't run in prod.
+namespace: whoami
+image:
+  tag: v1.12.0

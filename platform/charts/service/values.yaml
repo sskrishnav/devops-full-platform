@@ -1,6 +1,6 @@
 # Defaults for every app. Argo CD layers on top, in this order:
 #   apps/<app>/deploy.yaml and deploy-<env>.yaml   the app's own settings (below)
-#   gitops/workloads/<env>/<app>.yaml              which version runs (image.tag)
+#   gitops/workloads/<app>/<env>.yaml              which version runs (image.tag)
 #   gitops/environments/<env>.yaml                 the environment's settings, which win
 
 # ---- Set by the app ----
@@ -33,7 +33,7 @@ route:
 image:
   registry: ghcr.io/sskrishnav # an app's image is <registry>/<app>:<tag>, built by CI
   repository: "" # only for a ready-made image, instead of <registry>/<app>
-  tag: "" # gitops/workloads/<env>/<app>.yaml
+  tag: "" # gitops/workloads/<app>/<env>.yaml
 
 domain: "" # gitops/environments/<env>.yaml
 

@@ -1,9 +1,9 @@
 # Prod cluster: one Argo CD app per platform tool (gitops/platform), and one per app
-# registered for prod (gitops/workloads/prod). scripts/up.sh applies this file; run it again after changing it.
+# registered for prod (gitops/workloads/<app>/prod.yaml). scripts/up.sh applies this file; run it again after changing it.
 apiVersion: argoproj.io/v1alpha1
 kind: ApplicationSet
 metadata:
-  name: prod
+  name: prod-platform
   namespace: argocd
 spec:
   goTemplate: true
@@ -46,7 +46,7 @@ spec:
             factor: 2
             maxDuration: 3m
 ---
-# One app per file in gitops/workloads/prod, built from the golden-path chart. Later files win:
+# One app per gitops/workloads/<app>/prod.yaml, built from the golden-path chart. Later files win:
 # the app's own settings, then its registration (namespace, version), then prod's settings.
 apiVersion: argoproj.io/v1alpha1
 kind: ApplicationSet
@@ -61,10 +61,10 @@ spec:
         repoURL: https://github.com/sskrishnav/devops-full-platform.git
         revision: main
         files:
-          - path: gitops/workloads/prod/*.yaml
+          - path: gitops/workloads/*/prod.yaml
   template:
     metadata:
-      name: '{{ .path.filename | trimSuffix ".yaml" }}' # app name = file name
+      name: "{{ .path.basename }}" # app name = folder name
       finalizers:
         - resources-finalizer.argocd.argoproj.io # unregistering an app deletes what it made, database too
     spec:
@@ -75,9 +75,9 @@ spec:
           path: platform/charts/service
           helm:
             valueFiles:
-              - '$repo/apps/{{ .path.filename | trimSuffix ".yaml" }}/deploy.yaml'
-              - '$repo/apps/{{ .path.filename | trimSuffix ".yaml" }}/deploy-prod.yaml'
-              - "$repo/gitops/workloads/prod/{{ .path.filename }}"
+              - "$repo/apps/{{ .path.basename }}/deploy.yaml"
+              - "$repo/apps/{{ .path.basename }}/deploy-prod.yaml"
+              - "$repo/gitops/workloads/{{ .path.basename }}/prod.yaml"
               - $repo/gitops/environments/prod.yaml
             ignoreMissingValueFiles: true # deploy-prod.yaml is optional
         - repoURL: https://github.com/sskrishnav/devops-full-platform.git
@@ -92,7 +92,7 @@ spec:
           selfHeal: true
         syncOptions:
           - CreateNamespace=true
-          - ServerSideApply=true # Argo CD changes only fields it set: ACK adds DB_HOST to a ConfigMap
+          - ServerSideApply=true 
         retry:
           limit: 10
           backoff:

@@ -37,5 +37,5 @@ Every setting and its default: [`platform/charts/service/values.yaml`](../platfo
 ## Adding an app
 
 1. Create `apps/<app>/` with `deploy.yaml` (and the code, tests and Dockerfile).
-2. Register it for dev: `gitops/workloads/dev/<app>.yaml`, with its namespace and version ([`gitops/`](../gitops)).
+2. Register it for dev: `gitops/workloads/<app>/dev.yaml`, with its namespace and version ([`gitops/`](../gitops)).
 3. Push. Argo CD deploys it within a few minutes.

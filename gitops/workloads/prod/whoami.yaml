@@ -1,4 +1,0 @@
-# whoami runs in prod: in this namespace, at this version.
-namespace: whoami
-image:
-  tag: v1.12.0

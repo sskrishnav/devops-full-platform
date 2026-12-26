@@ -4,7 +4,7 @@
 |---|---|
 | `bootstrap/` | What `scripts/up.sh` installs before Argo CD takes over: per cluster, one ApplicationSet for the platform tools and one for the apps; the Argo CD projects `platform` and `workloads`; and `local-ca`, your mkcert CA as a Secret (the key stays out of Git) |
 | `platform/` | Cluster tools, one small Helm chart each: Argo CD, Traefik (the front door), cert-manager (HTTPS certificates), Gateway API (routing kinds), ACK for RDS (creates each app's database), External Secrets (makes database passwords inside the cluster) |
-| `workloads/` | Which app runs where: `workloads/<env>/<app>.yaml` registers an app from [`apps/`](../apps) in that environment, with its namespace and version |
+| `workloads/` | Which app runs where: `workloads/<app>/<env>.yaml` registers an app from [`apps/`](../apps) in that environment, with its namespace and version. No file, no app there: unlike `values-<env>.yaml` in `platform/` |
 | `environments/` | Each environment's settings for the apps: domain, where databases go |
 
 ## Platform tools
@@ -19,7 +19,7 @@ Each folder in `platform/` has a `Chart.yaml`, a `values.yaml` for all environme
 
 Every app is built from the golden-path chart, [`platform/charts/service`](../platform/charts/service): its own `apps/<app>/deploy.yaml`, then its registration, then the environment's settings, which win.
 
-- **Register** an app in an environment: add `workloads/<env>/<app>.yaml` with its namespace and version, and push. From then on, CI updates the version for dev; promotion copies it to prod.
+- **Register** an app in an environment: add `workloads/<app>/<env>.yaml` with its namespace and version, and push. From then on, CI updates the version for dev; promotion copies it to prod.
 - **Unregister** it: delete the file and push. Argo CD deletes the app and everything it made, its database too.
 
 ## Reaching an app

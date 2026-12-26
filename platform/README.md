@@ -21,5 +21,5 @@ Names come from the app's name: Deployment and Service `<app>`, Secret and Confi
 See what Argo CD will make for an app, here for whoami in dev:
 
 ```bash
-helm template whoami platform/charts/service -f apps/whoami/deploy.yaml -f gitops/workloads/dev/whoami.yaml -f gitops/environments/dev.yaml
+helm template whoami platform/charts/service -f apps/whoami/deploy.yaml -f gitops/workloads/whoami/dev.yaml -f gitops/environments/dev.yaml
 ```

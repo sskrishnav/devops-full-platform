@@ -1,6 +1,6 @@
 {{/* What the app's container and its jobs' containers share. */}}
 {{- define "service.container" -}}
-image: "{{ .Values.image.repository | default (printf "%s/%s" .Values.image.registry .Release.Name) }}:{{ required "image.tag is missing: set it in gitops/workloads/<env>/<app>.yaml" .Values.image.tag }}"
+image: "{{ .Values.image.repository | default (printf "%s/%s" .Values.image.registry .Release.Name) }}:{{ required "image.tag is missing: set it in gitops/workloads/<app>/<env>.yaml" .Values.image.tag }}"
 env:
   {{- range $name, $value := .Values.env }}
   - name: {{ $name }}
