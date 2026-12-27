@@ -5,6 +5,7 @@ Everything a developer owns. Each folder is one app: its code, tests and Dockerf
 | App | What it is |
 |---|---|
 | `whoami` | A ready-made test app ([traefik/whoami](https://github.com/traefik/whoami)), so only a `deploy.yaml` |
+| `product-service` | mini-shop's product catalogue, with its own database |
 
 ## deploy.yaml
 
@@ -36,6 +37,7 @@ Every setting and its default: [`platform/charts/service/values.yaml`](../platfo
 
 ## Adding an app
 
-1. Create `apps/<app>/` with `deploy.yaml` (and the code, tests and Dockerfile).
-2. Register it for dev: `gitops/workloads/<app>/dev.yaml`, with its namespace and version ([`gitops/`](../gitops)).
-3. Push. Argo CD deploys it within a few minutes.
+1. Create `apps/<app>/` with `deploy.yaml`, and for an app we build, the code, tests and Dockerfile (copy `product-service`).
+2. For an app we build, copy `.github/workflows/product-service.yml` to `<app>.yml` and replace the name. It calls the shared CI (`service-ci.yml`).
+3. Register it for dev: `gitops/workloads/<app>/dev.yaml`, with its namespace ([`gitops/`](../gitops)). CI writes the version.
+4. Push. Pull requests get lint and tests; on main, CI also builds the image, pushes it to GHCR and writes its tag for dev, and Argo CD deploys it within a few minutes.

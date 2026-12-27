@@ -53,7 +53,7 @@ helm upgrade --install local-ca gitops/bootstrap/local-ca --set-file cert="$(mkc
 helm dependency update gitops/platform/argocd
 helm upgrade --install argocd gitops/platform/argocd --values gitops/platform/argocd/values-dev.yaml --namespace argocd --create-namespace --wait
 kubectl apply -f gitops/bootstrap/projects.yaml -f gitops/bootstrap/dev.yaml
-kubectl get applications -n argocd                # ack-rds, argocd, cert-manager, external-secrets, gateway-api(-crds), traefik, whoami: Synced, Healthy
+kubectl get applications -n argocd                # ack-rds, argocd, cert-manager, external-secrets, gateway-api(-crds), traefik, whoami, product-service: Synced, Healthy
 kubectl get service traefik -n traefik            # EXTERNAL-IP: the load balancer's name
 
 # Remove the cluster (Argo CD goes with it)

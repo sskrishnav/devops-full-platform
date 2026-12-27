@@ -1,0 +1,4 @@
+# product-service: the shop's product catalogue. Other apps call http://product-service/products.
+database:
+  enabled: true
+  migrate: [alembic, upgrade, head]
