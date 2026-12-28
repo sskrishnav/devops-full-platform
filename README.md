@@ -66,9 +66,10 @@ Laptop (Docker)
 Browser ──► https://<app>.dev.localhost:8443 ──► load balancer (NLB) ──► Traefik ──► app
 
 push to apps/ ──► GitHub Actions: test → build arm64 + amd64 → Trivy → push to GHCR
-                    └─► commits the new image tag for dev to gitops/
-Argo CD (dev) deploys it ──► smoke test passes ──► Argo CD tells GitHub "dev is OK"
-GitHub Actions promotes the tag to prod ──► Argo CD (prod) deploys it
+                    └─► commits the new image tag for dev to gitops/, comments on the commit how to promote it
+Argo CD (dev) deploys it ──► smoke test passes ──► you check it in Argo CD
+You open a PR with that tag for prod ──► prod-check: dev had it ──► merge ──► Argo CD (prod) deploys it
+Actions → release (major / minor / patch) ──► a version tag and a GitHub Release, e.g. v1.0.0
 User ──► NLB ──► Traefik (TLS) ──► frontend → api-gateway → product / order / payment → RDS Postgres
 Pods ──► Alloy ──► Mimir / Loki / Tempo (stored in S3) ──► Grafana ──► alerts to Slack
 ```
@@ -82,7 +83,7 @@ Pods ──► Alloy ──► Mimir / Loki / Tempo (stored in S3) ──► Gra
 | `apps/` | One folder per app: its code, tests, Dockerfile and a `deploy.yaml` saying how to run it |
 | `platform/` | What every app gets: the golden-path Helm chart that turns a `deploy.yaml` into a running app with its database |
 | `gitops/` | What Argo CD deploys: cluster tools in `platform/`, and in `workloads/` which app runs where, at which version |
-| `.github/workflows/` | CI: secret scanning, then build, deploy and promotion to prod |
+| `.github/workflows/` | CI: secret scanning; per app, test, build and deploy to dev; the check on prod pull requests; releases |
 
 ## Requirements
 

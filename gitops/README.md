@@ -19,8 +19,19 @@ Each folder in `platform/` has a `Chart.yaml`, a `values.yaml` for all environme
 
 Every app is built from the golden-path chart, [`platform/charts/service`](../platform/charts/service): its own `apps/<app>/deploy.yaml`, then its registration, then the environment's settings, which win.
 
-- **Register** an app in an environment: add `workloads/<app>/<env>.yaml` with its namespace and version, and push. From then on, CI updates the version for dev; promotion copies it to prod.
+- **Register** an app in an environment: add `workloads/<app>/<env>.yaml` with its namespace and version, and push. From then on, CI updates the version for dev; prod changes only when you promote.
 - **Unregister** it: delete the file and push. Argo CD deletes the app and everything it made, its database too.
+
+## Promoting to prod
+
+Prod runs only what you promote, through a pull request:
+
+1. After CI deploys a version to dev, it comments on the commit (and its pull request) with the version and the steps to promote it.
+2. Check the app in Argo CD dev: Synced and Healthy means it runs and its smoke test passed.
+3. Open a pull request that sets `image.tag` in `workloads/<app>/prod.yaml` to any version dev has had: the newest, an older one, or an older one again to roll back. An app's first one creates the file.
+4. The `prod-check` workflow confirms dev had that version. Merge to deploy it to prod; close the pull request to leave prod as it is.
+
+Shortcut: you check dev by eye, and a red `prod-check` warns without blocking the merge. A promotion tool such as Kargo would check dev itself.
 
 ## Reaching an app
 

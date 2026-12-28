@@ -21,3 +21,4 @@ jobs:
     permissions:
       contents: write # commit the new tag for dev
       packages: write # push the image to GHCR
+      pull-requests: write # comment on the PR how to promote it

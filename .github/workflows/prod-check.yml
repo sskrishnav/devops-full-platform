@@ -1,0 +1,51 @@
+# Pull requests that change what runs in prod: every tag must be one dev has had,
+# so prod only gets images dev ran (built once, promoted as is). Older ones are fine: that's a rollback.
+name: prod-check
+
+on:
+  pull_request:
+    paths:
+      - gitops/workloads/*/prod.yaml
+
+permissions: {}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # dev.yaml's whole history
+          persist-credentials: false
+
+      - name: Every prod tag was once dev's
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }} # main as it is, so the PR can't add the tag to dev.yaml itself
+        run: |
+          failed=false
+          for file in $(git diff --name-only --diff-filter=AM "$BASE" HEAD -- 'gitops/workloads/*/prod.yaml'); do
+            app=$(basename "$(dirname "$file")")
+            tag=$(yq '.image.tag' "$file")
+            if [[ ! $tag =~ ^[A-Za-z0-9._-]+$ ]]; then
+              echo "$app: image.tag is missing or not a valid tag"
+              failed=true
+              continue
+            fi
+            found=false
+            for rev in $(git log --format=%H "$BASE" -- "gitops/workloads/$app/dev.yaml"); do
+              if [ "$(git show "$rev:gitops/workloads/$app/dev.yaml" 2>/dev/null | yq '.image.tag')" = "$tag" ]; then
+                found=true
+                break
+              fi
+            done
+            if [ "$found" = true ]; then
+              echo "$app: dev had $tag"
+            else
+              echo "$app: dev never had $tag (see the history of gitops/workloads/$app/dev.yaml)"
+              failed=true
+            fi
+          done
+          [ "$failed" = false ]

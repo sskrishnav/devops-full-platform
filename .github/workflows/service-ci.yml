@@ -1,6 +1,7 @@
 # CI for every app in apps/, called by each app's own short workflow.
 # Pull request: lint and test. Push to main: then build the image, push it to GHCR,
-# and deploy it to dev by writing its tag into gitops/workloads/<app>/dev.yaml.
+# deploy it to dev by writing its tag into gitops/workloads/<app>/dev.yaml,
+# and comment on the commit how to promote that version to prod.
 name: service-ci
 
 on:
@@ -82,7 +83,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
-      contents: write
+      contents: write # push the tag, comment on the commit
+      pull-requests: write # comment on the commit's PR
     concurrency: # one at a time per app, so an older build never overwrites a newer one
       group: deploy-dev-${{ inputs.app }}
       cancel-in-progress: false
@@ -92,6 +94,7 @@ jobs:
           ref: main
 
       - name: Write the new tag into dev's registration
+        id: deploy
         env:
           APP: ${{ inputs.app }}
           TAG: ${{ needs.build.outputs.tag }}
@@ -103,7 +106,52 @@ jobs:
           git commit -am "Deploy $APP ${TAG::7} to dev"
           # Other apps' CI may push meanwhile; each writes only its own file, so a rebase never conflicts.
           for attempt in 1 2 3; do
-            git pull --rebase && git push && exit 0
+            if git pull --rebase && git push; then
+              echo "deployed=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
             sleep 5
           done
           exit 1
+
+      # GitHub can't see the cluster, so this says "check dev", not "dev passed".
+      - name: Tell the commit (and its PR) how to promote it
+        if: steps.deploy.outputs.deployed == 'true'
+        env:
+          APP: ${{ inputs.app }}
+          TAG: ${{ needs.build.outputs.tag }}
+          ARGOCD_DEV_URL: https://argocd.dev.localhost:8443 # Argo CD dev, as scripts/up.sh prints it
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          export SHORT=${TAG::7}
+          NAMESPACE=$(yq '.namespace' "gitops/workloads/$APP/dev.yaml")
+          export NAMESPACE
+          body=$(envsubst <<'BODY'
+          ### `${APP}` `${SHORT}` is on its way to dev
+
+          Argo CD dev deploys it within a few minutes: [${APP} in Argo CD dev](${ARGOCD_DEV_URL}/applications/argocd/${APP}).
+          **Synced + Healthy** means it runs and its smoke test, if it has one, passed.
+
+          **To promote it to prod**, now or later, open a pull request with this version:
+
+          ```bash
+          git fetch origin
+          git switch -c promote/${APP}-${SHORT} origin/main
+          cat > gitops/workloads/${APP}/prod.yaml <<'EOF'
+          # ${APP} runs in prod, in this namespace, at this version. Without this file it doesn't run in prod.
+          namespace: ${NAMESPACE}
+          image:
+            tag: "${TAG}"
+          EOF
+          git add gitops/workloads/${APP}/prod.yaml
+          git commit -m "Promote ${APP} ${SHORT} to prod"
+          git push -u origin HEAD
+          ```
+
+          The prod check confirms dev had this version. Merging deploys it to prod; closing the pull request leaves prod as it is.
+          BODY
+          )
+          gh api "repos/$GITHUB_REPOSITORY/commits/$TAG/comments" -f body="$body" --silent
+          for pr in $(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG/pulls" --jq '.[].number'); do
+            gh pr comment "$pr" --repo "$GITHUB_REPOSITORY" --body "$body"
+          done
