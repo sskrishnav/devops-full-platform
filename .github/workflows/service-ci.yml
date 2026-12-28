@@ -1,7 +1,7 @@
 # CI for every app in apps/, called by each app's own short workflow.
 # Pull request: lint and test. Push to main: then build the image, push it to GHCR,
 # deploy it to dev by writing its tag into gitops/workloads/<app>/dev.yaml,
-# and comment on the commit how to promote that version to prod.
+# keep the app's promote PR at that version, and comment on the commit how to promote it to prod.
 name: service-ci
 
 on:
@@ -83,11 +83,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
-      contents: write # push the tag, comment on the commit
-      pull-requests: write # comment on the commit's PR
+      contents: write # push the dev tag and the promote branch, comment on the commit
+      pull-requests: write # open the promote PR, comment on the commit's PR
     concurrency: # one at a time per app, so an older build never overwrites a newer one
       group: deploy-dev-${{ inputs.app }}
       cancel-in-progress: false
+    env:
+      ARGOCD_DEV_URL: https://argocd.dev.localhost:8443 # Argo CD dev, as scripts/up.sh prints it
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -114,17 +116,66 @@ jobs:
           done
           exit 1
 
+      # One PR per app, moved to each new dev version: merging it promotes dev's newest version to prod.
+      - name: Keep the promote PR at dev's newest version
+        id: pr
+        if: steps.deploy.outputs.deployed == 'true'
+        env:
+          APP: ${{ inputs.app }}
+          TAG: ${{ needs.build.outputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          branch="promote/$APP"
+          file="gitops/workloads/$APP/prod.yaml"
+          git switch --quiet -C "$branch" origin/main
+          if [ -f "$file" ]; then
+            yq -i '.image.tag = strenv(TAG) | .image.tag style="double"' "$file" # quoted, so a tag is never read as a number
+          else # the app's first time in prod
+            namespace=$(yq '.namespace' "gitops/workloads/$APP/dev.yaml")
+            cat > "$file" <<EOF
+          # $APP runs in prod, in this namespace, at this version. Without this file it doesn't run in prod.
+          namespace: $namespace
+          image:
+            tag: "$TAG"
+          EOF
+          fi
+          git add "$file"
+          git commit --quiet -m "Promote $APP ${TAG::7} to prod"
+          git push --quiet --force origin "$branch"
+          git switch --quiet main
+
+          export SHORT=${TAG::7}
+          title="Promote $APP $SHORT to prod"
+          body=$(envsubst <<'BODY'
+          Sets `${APP}` in prod to `${SHORT}`, the newest version CI sent to dev.
+
+          1. Check it in Argo CD dev first: [${APP} in Argo CD dev](${ARGOCD_DEV_URL}/applications/argocd/${APP}). **Synced + Healthy** means it runs and its smoke test, if it has one, passed.
+          2. Merge to deploy it to prod, or close this pull request to leave prod as it is.
+
+          Each new dev version of `${APP}` moves this pull request to it, so read the version in the title before merging. For an older version, use the steps in that commit's comment.
+          BODY
+          )
+          url=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$branch" --state open --json url --jq '.[].url')
+          if [ -n "$url" ]; then
+            gh pr edit "$url" --title "$title" --body "$body" > /dev/null
+          else
+            url=$(gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "$branch" --title "$title" --body "$body")
+          fi
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
       # GitHub can't see the cluster, so this says "check dev", not "dev passed".
       - name: Tell the commit (and its PR) how to promote it
         if: steps.deploy.outputs.deployed == 'true'
         env:
           APP: ${{ inputs.app }}
           TAG: ${{ needs.build.outputs.tag }}
-          ARGOCD_DEV_URL: https://argocd.dev.localhost:8443 # Argo CD dev, as scripts/up.sh prints it
+          PR_URL: ${{ steps.pr.outputs.url }}
           GH_TOKEN: ${{ github.token }}
         run: |
           export SHORT=${TAG::7}
-          NAMESPACE=$(yq '.namespace' "gitops/workloads/$APP/dev.yaml")
+          registration="gitops/workloads/$APP/prod.yaml"
+          [ -f "$registration" ] || registration="gitops/workloads/$APP/dev.yaml" # not in prod yet
+          NAMESPACE=$(yq '.namespace' "$registration")
           export NAMESPACE
           body=$(envsubst <<'BODY'
           ### `${APP}` `${SHORT}` is on its way to dev
@@ -132,7 +183,9 @@ jobs:
           Argo CD dev deploys it within a few minutes: [${APP} in Argo CD dev](${ARGOCD_DEV_URL}/applications/argocd/${APP}).
           **Synced + Healthy** means it runs and its smoke test, if it has one, passed.
 
-          **To promote it to prod**, now or later, open a pull request with this version:
+          **To promote it to prod**, merge ${PR_URL} once dev looks right. That pull request always holds dev's newest version of `${APP}`.
+
+          **To promote exactly this version later**, after newer ones or as a rollback, open your own pull request:
 
           ```bash
           git fetch origin

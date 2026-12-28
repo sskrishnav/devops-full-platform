@@ -24,14 +24,17 @@ Every app is built from the golden-path chart, [`platform/charts/service`](../pl
 
 ## Promoting to prod
 
-Prod runs only what you promote, through a pull request:
+Prod runs only what you promote, through a pull request that sets `image.tag` in `workloads/<app>/prod.yaml`. An app's first one creates the file.
 
-1. After CI deploys a version to dev, it comments on the commit (and its pull request) with the version and the steps to promote it.
+1. After CI deploys a version to dev, it keeps one pull request per app (branch `promote/<app>`) at dev's newest version, and comments on the commit with a link to it.
 2. Check the app in Argo CD dev: Synced and Healthy means it runs and its smoke test passed.
-3. Open a pull request that sets `image.tag` in `workloads/<app>/prod.yaml` to any version dev has had: the newest, an older one, or an older one again to roll back. An app's first one creates the file.
-4. The `prod-check` workflow confirms dev had that version. Merge to deploy it to prod; close the pull request to leave prod as it is.
+3. Merge that pull request to deploy the version to prod; close it to leave prod as it is. Each new dev version moves it along, so read the version in its title before merging.
 
-Shortcut: you check dev by eye, and a red `prod-check` warns without blocking the merge. A promotion tool such as Kargo would check dev itself.
+For an older version, or to roll back, run the steps in that commit's comment: they open your own pull request, on a branch CI doesn't touch. The `prod-check` workflow confirms dev had that version.
+
+Once, so CI can open pull requests: repo Settings → Actions → General → Workflow permissions → "Allow GitHub Actions to create and approve pull requests".
+
+Shortcuts: you check dev by eye, and a red `prod-check` warns without blocking the merge. A promotion tool such as Kargo would check dev itself. GitHub starts no workflows on pull requests CI opens, so `prod-check` runs on them only after you push a change; their version comes straight from dev.
 
 ## Reaching an app
 

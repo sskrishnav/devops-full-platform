@@ -45,4 +45,4 @@ Every setting and its default: [`platform/charts/service/values.yaml`](../platfo
 2. For an app we build, copy `.github/workflows/product-service.yml` to `<app>.yml` and replace the name. It calls the shared CI (`service-ci.yml`).
 3. Register it for dev: `gitops/workloads/<app>/dev.yaml`, with its namespace ([`gitops/`](../gitops)). CI writes the version.
 4. Push. Pull requests get lint and tests; on main, CI also builds the image, pushes it to GHCR and writes its tag for dev, and Argo CD deploys it within a few minutes.
-5. To run it in prod, follow the steps CI leaves as a comment on your commit: a pull request that sets its version in `gitops/workloads/<app>/prod.yaml` ([promoting to prod](../gitops/README.md#promoting-to-prod)).
+5. To run it in prod, check it in dev, then merge the pull request CI opens for it (linked in CI's comment on your commit). It sets its version in `gitops/workloads/<app>/prod.yaml` ([promoting to prod](../gitops/README.md#promoting-to-prod)).
