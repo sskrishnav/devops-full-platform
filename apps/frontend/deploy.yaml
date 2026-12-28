@@ -1,0 +1,6 @@
+# frontend: the shop's web page, at https://shop.<the environment's domain>. Talks only to api-gateway.
+env:
+  DEMO_TOKEN: demo-token # shortcut: a public demo value in Git, a real secret (External Secrets) with real logins
+route:
+  enabled: true
+  host: shop

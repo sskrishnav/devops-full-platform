@@ -1,0 +1,6 @@
+# api-gateway: the one entry for APIs. Checks the token, forwards /api/products and /api/orders.
+env:
+  DEMO_TOKEN: demo-token # shortcut: a public demo value in Git, a real secret (External Secrets) with real logins
+smokeTest:
+  enabled: true
+  command: [python, -m, app.smoke] # places one real order through the gateway

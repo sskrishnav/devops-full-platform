@@ -1,0 +1,4 @@
+# order-service: places orders. Prices them with product-service, has payment-service charge them.
+database:
+  enabled: true
+  migrate: [alembic, upgrade, head]

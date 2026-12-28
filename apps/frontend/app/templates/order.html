@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Order {{ order.id }}, mini-shop</title>
+</head>
+<body>
+  <h1>Order {{ order.id }}: {{ order.status }}</h1>
+  <p>{{ order.quantity }} × product {{ order.product_id }}, {{ order.total }} in total.</p>
+  <p><a href="/">Back to the shop</a></p>
+</body>
+</html>

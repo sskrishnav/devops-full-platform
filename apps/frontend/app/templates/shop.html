@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>mini-shop</title>
+</head>
+<body>
+  <h1>mini-shop</h1>
+  <ul>
+    {% for product in products %}
+    <li>
+      <form method="post" action="/orders">
+        {{ product.name }}, {{ product.price }}
+        <input type="hidden" name="product_id" value="{{ product.id }}">
+        <button>Buy one {{ product.name }}</button>
+      </form>
+    </li>
+    {% endfor %}
+  </ul>
+</body>
+</html>

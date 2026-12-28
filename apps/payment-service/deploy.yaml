@@ -1,0 +1,4 @@
+# payment-service: a fake payment provider. order-service calls http://payment-service/payments.
+env:
+  FAILURE_RATE: "0" # 0 to 1: the share of payments that fail
+  LATENCY_MS: "0" # added to every payment
