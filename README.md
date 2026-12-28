@@ -10,22 +10,38 @@ Needs Docker and the tools in [`.tool-versions`](.tool-versions). `up.sh` checks
 ./scripts/up.sh dev prod                                     # Floci, then both clusters, each with Argo CD
 ```
 
-The first run takes a few minutes. `up.sh` ends by printing where to open everything:
+The first run takes a few minutes. `up.sh` ends by printing where to open everything, per environment. Each address is named after its route (`namespace/name`), so a new app appears on its own:
 
 ```
-  https://argocd.dev.localhost:8443
-  https://whoami.dev.localhost:8443
-  Argo CD login: admin / <password>
-  https://argocd.prod.localhost:9443
-  https://whoami.prod.localhost:9443
-  Argo CD login: admin / <password>
-  Floci console: http://localhost:4566/_floci/ui
+==> Done. Open in your browser:
+
+  dev
+    argocd/argocd        https://argocd.dev.localhost:8443
+    Argo CD login        admin / <password>
+    mini-shop/frontend   https://shop.dev.localhost:8443
+    whoami/whoami        https://whoami.dev.localhost:8443
+    kubectl              export KUBECONFIG=<repo>/infra/terraform/cluster/kubeconfig-dev
+
+  prod
+    argocd/argocd        https://argocd.prod.localhost:9443
+    Argo CD login        admin / <password>
+    whoami/whoami        https://whoami.prod.localhost:9443
+    kubectl              export KUBECONFIG=<repo>/infra/terraform/cluster/kubeconfig-prod
+
+  Floci console          http://localhost:4566/_floci/ui
 ```
 
-To use kubectl:
+| Address | What it is |
+|---|---|
+| `argocd` | Argo CD: what runs in that cluster, from Git |
+| `shop` | mini-shop, the sample app: buy a product, see the order paid |
+| `whoami` | A tiny test page that shows the request it got |
+
+Prod gets the shop once its versions are promoted from dev.
+
+To use kubectl, run the `kubectl` line for a cluster, then:
 
 ```bash
-export KUBECONFIG=$PWD/infra/terraform/cluster/kubeconfig-dev
 kubectl get nodes                                            # one node, Ready
 kubectl get applications -n argocd                           # one per platform tool and per registered app
 ```

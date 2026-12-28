@@ -6,6 +6,10 @@ Everything a developer owns. Each folder is one app: its code, tests and Dockerf
 |---|---|
 | `whoami` | A ready-made test app ([traefik/whoami](https://github.com/traefik/whoami)), so only a `deploy.yaml` |
 | `product-service` | mini-shop's product catalogue, with its own database |
+| `order-service` | Places orders: price from product-service, charge through payment-service; its own database |
+| `payment-service` | A fake payment provider; `FAILURE_RATE` and `LATENCY_MS` make it fail or slow down |
+| `api-gateway` | The one entry for APIs: checks the demo token, forwards `/api/products` and `/api/orders`; its smoke test places a real order |
+| `frontend` | The shop's web page at `https://shop.<domain>`, talks only to api-gateway |
 
 ## deploy.yaml
 

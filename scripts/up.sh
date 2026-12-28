@@ -79,18 +79,24 @@ wait_for_apps() {
   fi
 }
 
-# Prints every app's address (one per route) and the Argo CD login.
+# Prints one environment's block: each route as <namespace>/<name> and its address, the Argo CD login, kubectl's setting.
 show_urls() {
   local env=$1
-  local kubeconfig port password host
+  local kubeconfig port password route host
   kubeconfig=$(kubeconfig_file "$env")
   port=$(kubectl get service traefik -n traefik -o jsonpath='{.spec.ports[?(@.name=="websecure")].port}' --kubeconfig "$kubeconfig")
   password=$(argocd admin initial-password -n argocd --kubeconfig "$kubeconfig" | head -1)
 
-  for host in $(kubectl get httproutes -A -o jsonpath='{.items[*].spec.hostnames[*]}' --kubeconfig "$kubeconfig"); do
-    echo "  https://$host:$port"
-  done
-  echo "  Argo CD login: admin / $password"
+  echo
+  echo "  $env"
+  kubectl get httproutes -A -o jsonpath='{range .items[*]}{.metadata.namespace}/{.metadata.name} {.spec.hostnames[0]}{"\n"}{end}' --kubeconfig "$kubeconfig" |
+    while read -r route host; do
+      printf '    %-20s https://%s:%s\n' "$route" "$host" "$port"
+      if [ "$route" = argocd/argocd ]; then
+        printf '    %-20s admin / %s\n' "Argo CD login" "$password"
+      fi
+    done
+  printf '    %-20s export KUBECONFIG=%s\n' "kubectl" "$PWD/$kubeconfig"
 }
 
 # ---- main ----
@@ -124,12 +130,8 @@ say "Done. Open in your browser:"
 for env in "${environments[@]}"; do
   show_urls "$env"
 done
-echo "  Floci console: http://localhost:4566/_floci/ui"
-
-say "Point kubectl at a cluster with:"
-for env in "${environments[@]}"; do
-  echo "  export KUBECONFIG=$PWD/$(kubeconfig_file "$env")"
-done
+echo
+printf '  %-22s %s\n' "Floci console" "http://localhost:4566/_floci/ui"
 
 if [ "$all_healthy" = false ]; then
   say "Some apps are not healthy: see the list above, or open Argo CD"
