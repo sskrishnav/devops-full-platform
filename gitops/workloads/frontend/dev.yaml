@@ -1,4 +1,4 @@
 # frontend runs in dev, in this namespace, at this version. Without this file it doesn't run in dev.
 namespace: mini-shop
 image:
-  tag: "202d4e13eb3091f240cc77b240961e843955040f" # CI writes each version it builds from main
+  tag: "e01eeb8c605a88955636224920ab1055ad124253" # CI writes each version it builds from main
