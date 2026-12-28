@@ -1,4 +1,4 @@
 # api-gateway runs in dev, in this namespace, at this version. Without this file it doesn't run in dev.
 namespace: mini-shop
 image:
-  tag: "" # CI writes each version it builds from main
+  tag: "abd19ef018e46331c63b96153b2e40fef3a39a11" # CI writes each version it builds from main
