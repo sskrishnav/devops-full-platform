@@ -34,6 +34,8 @@ remove_cluster() {
 stop_floci() {
   say "Stopping Floci"
   docker compose -f infra/floci/docker-compose.yml down
+  # Floci stops the containers it started (e.g. ECR's registry) but leaves them; remove them by its label.
+  docker container prune --force --filter label=floci=true
 }
 
 # ---- main ----
