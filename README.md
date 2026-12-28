@@ -66,9 +66,9 @@ Laptop (Docker)
 Browser ──► https://<app>.dev.localhost:8443 ──► load balancer (NLB) ──► Traefik ──► app
 
 push to apps/ ──► GitHub Actions: test → build arm64 + amd64 → Trivy → push to GHCR
-                    └─► commits the new image tag for dev to gitops/, moves the app's promote PR to it, comments with its link
+                    └─► commits the new image tag for dev to gitops/, moves the app's promote PR to it (apps in prod), comments
 Argo CD (dev) deploys it ──► smoke test passes ──► you check it in Argo CD
-You merge the promote PR (or open your own for an older tag; prod-check: dev had it) ──► Argo CD (prod) deploys it
+You merge the promote PR (or your own PR with prod.yaml; prod-check: dev had it) ──► Argo CD (prod) deploys it
 Actions → release (major / minor / patch) ──► a version tag and a GitHub Release, e.g. v1.0.0
 User ──► NLB ──► Traefik (TLS) ──► frontend → api-gateway → product / order / payment → RDS Postgres
 Pods ──► Alloy ──► Mimir / Loki / Tempo (stored in S3) ──► Grafana ──► alerts to Slack

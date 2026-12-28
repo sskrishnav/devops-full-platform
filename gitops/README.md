@@ -24,13 +24,13 @@ Every app is built from the golden-path chart, [`platform/charts/service`](../pl
 
 ## Promoting to prod
 
-Prod runs only what you promote, through a pull request that sets `image.tag` in `workloads/<app>/prod.yaml`. An app's first one creates the file.
+Prod runs only what you promote, through a pull request that sets `image.tag` in `workloads/<app>/prod.yaml`. After each dev deploy, CI comments on the commit with a link to the app in Argo CD dev: Synced and Healthy means it runs and its smoke test passed.
 
-1. After CI deploys a version to dev, it keeps one pull request per app (branch `promote/<app>`) at dev's newest version, and comments on the commit with a link to it.
-2. Check the app in Argo CD dev: Synced and Healthy means it runs and its smoke test passed.
-3. Merge that pull request to deploy the version to prod; close it to leave prod as it is. Each new dev version moves it along, so read the version in its title before merging.
+- **Bringing an app into prod** is your decision, so CI never creates `prod.yaml`. Create it in a pull request: copy `dev.yaml`'s content, change "dev" to "prod" in its first line, and set `tag:` to a version dev has had (CI's comment gives the newest).
+- **Once it's in prod**, CI keeps one pull request per app (branch `promote/<app>`) at dev's newest version, changing only the tag line, and links it in its comment. Check dev, then merge it, or close it to leave prod as it is. Each new dev version moves it along, so read the version in its title before merging.
+- **An older version, or a rollback:** your own pull request that sets only `tag:` in `prod.yaml`.
 
-For an older version, or to roll back, run the steps in that commit's comment: they open your own pull request, on a branch CI doesn't touch. The `prod-check` workflow confirms dev had that version.
+The `prod-check` workflow confirms dev had the version in every pull request you open.
 
 Once, so CI can open pull requests: repo Settings → Actions → General → Workflow permissions → "Allow GitHub Actions to create and approve pull requests".
 

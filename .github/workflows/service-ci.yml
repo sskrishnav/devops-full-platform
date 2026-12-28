@@ -1,7 +1,7 @@
 # CI for every app in apps/, called by each app's own short workflow.
 # Pull request: lint and test. Push to main: then build the image, push it to GHCR,
 # deploy it to dev by writing its tag into gitops/workloads/<app>/dev.yaml,
-# keep the app's promote PR at that version, and comment on the commit how to promote it to prod.
+# keep the app's promote PR at that version (apps in prod), and comment on the commit how to promote it.
 name: service-ci
 
 on:
@@ -116,7 +116,7 @@ jobs:
           done
           exit 1
 
-      # One PR per app, moved to each new dev version: merging it promotes dev's newest version to prod.
+      # For an app in prod: one PR, moved to each new dev version; merging it promotes that version to prod.
       - name: Keep the promote PR at dev's newest version
         id: pr
         if: steps.deploy.outputs.deployed == 'true'
@@ -127,18 +127,12 @@ jobs:
         run: |
           branch="promote/$APP"
           file="gitops/workloads/$APP/prod.yaml"
-          git switch --quiet -C "$branch" origin/main
-          if [ -f "$file" ]; then
-            yq -i '.image.tag = strenv(TAG) | .image.tag style="double"' "$file" # quoted, so a tag is never read as a number
-          else # the app's first time in prod
-            namespace=$(yq '.namespace' "gitops/workloads/$APP/dev.yaml")
-            cat > "$file" <<EOF
-          # $APP runs in prod, in this namespace, at this version. Without this file it doesn't run in prod.
-          namespace: $namespace
-          image:
-            tag: "$TAG"
-          EOF
+          if [ ! -f "$file" ]; then # bringing an app into prod is a person's decision: they create the file
+            echo "$APP isn't in prod yet (no $file), so no promote PR"
+            exit 0
           fi
+          git switch --quiet -C "$branch" origin/main
+          yq -i '.image.tag = strenv(TAG) | .image.tag style="double"' "$file" # only the tag; quoted, so it's never read as a number
           git add "$file"
           git commit --quiet -m "Promote $APP ${TAG::7} to prod"
           git push --quiet --force origin "$branch"
@@ -173,37 +167,27 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           export SHORT=${TAG::7}
-          registration="gitops/workloads/$APP/prod.yaml"
-          [ -f "$registration" ] || registration="gitops/workloads/$APP/dev.yaml" # not in prod yet
-          NAMESPACE=$(yq '.namespace' "$registration")
-          export NAMESPACE
-          body=$(envsubst <<'BODY'
+          header=$(envsubst <<'BODY'
           ### `${APP}` `${SHORT}` is on its way to dev
 
-          Argo CD dev deploys it within a few minutes: [${APP} in Argo CD dev](${ARGOCD_DEV_URL}/applications/argocd/${APP}).
-          **Synced + Healthy** means it runs and its smoke test, if it has one, passed.
-
-          **To promote it to prod**, merge ${PR_URL} once dev looks right. That pull request always holds dev's newest version of `${APP}`.
-
-          **To promote exactly this version later**, after newer ones or as a rollback, open your own pull request:
-
-          ```bash
-          git fetch origin
-          git switch -c promote/${APP}-${SHORT} origin/main
-          cat > gitops/workloads/${APP}/prod.yaml <<'EOF'
-          # ${APP} runs in prod, in this namespace, at this version. Without this file it doesn't run in prod.
-          namespace: ${NAMESPACE}
-          image:
-            tag: "${TAG}"
-          EOF
-          git add gitops/workloads/${APP}/prod.yaml
-          git commit -m "Promote ${APP} ${SHORT} to prod"
-          git push -u origin HEAD
-          ```
-
-          The prod check confirms dev had this version. Merging deploys it to prod; closing the pull request leaves prod as it is.
+          1. Check it in Argo CD dev: [${APP} in Argo CD dev](${ARGOCD_DEV_URL}/applications/argocd/${APP}). **Synced + Healthy** means it runs and its smoke test, if it has one, passed.
           BODY
           )
+          if [ -n "$PR_URL" ]; then # in prod: the promote PR step opened or moved its PR
+            next=$(envsubst <<'BODY'
+          2. Then merge ${PR_URL} to deploy it to prod.
+
+          For this exact version later, after newer ones or to roll back: a pull request that sets `tag:` in `gitops/workloads/${APP}/prod.yaml` to `"${TAG}"`.
+          BODY
+            )
+          else
+            next=$(envsubst <<'BODY'
+
+          `${APP}` isn't in prod yet: there's no `gitops/workloads/${APP}/prod.yaml`. To deploy it to prod, create that file in a pull request. The easy way: copy the content of `dev.yaml` next to it into a new `prod.yaml`, change "dev" to "prod" in its first line, and set `tag:` to `"${TAG}"`.
+          BODY
+            )
+          fi
+          body="$header"$'\n'"$next"
           gh api "repos/$GITHUB_REPOSITORY/commits/$TAG/comments" -f body="$body" --silent
           for pr in $(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG/pulls" --jq '.[].number'); do
             gh pr comment "$pr" --repo "$GITHUB_REPOSITORY" --body "$body"
