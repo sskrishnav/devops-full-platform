@@ -7,11 +7,13 @@ on:
       - apps/product-service/**
       - .github/workflows/product-service.yml
       - .github/workflows/service-ci.yml
+      - .tool-versions # the uv and Python versions the tests use
   pull_request:
     paths:
       - apps/product-service/**
       - .github/workflows/product-service.yml
       - .github/workflows/service-ci.yml
+      - .tool-versions # the uv and Python versions the tests use
 
 jobs:
   ci:

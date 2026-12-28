@@ -7,11 +7,13 @@ on:
       - apps/payment-service/**
       - .github/workflows/payment-service.yml
       - .github/workflows/service-ci.yml
+      - .tool-versions # the uv and Python versions the tests use
   pull_request:
     paths:
       - apps/payment-service/**
       - .github/workflows/payment-service.yml
       - .github/workflows/service-ci.yml
+      - .tool-versions # the uv and Python versions the tests use
 
 jobs:
   ci:
