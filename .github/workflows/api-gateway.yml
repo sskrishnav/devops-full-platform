@@ -1,0 +1,23 @@
+name: api-gateway
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - apps/api-gateway/**
+      - .github/workflows/api-gateway.yml
+      - .github/workflows/service-ci.yml
+  pull_request:
+    paths:
+      - apps/api-gateway/**
+      - .github/workflows/api-gateway.yml
+      - .github/workflows/service-ci.yml
+
+jobs:
+  ci:
+    uses: ./.github/workflows/service-ci.yml
+    with:
+      app: api-gateway
+    permissions:
+      contents: write # commit the new tag for dev
+      packages: write # push the image to GHCR

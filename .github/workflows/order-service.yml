@@ -1,0 +1,23 @@
+name: order-service
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - apps/order-service/**
+      - .github/workflows/order-service.yml
+      - .github/workflows/service-ci.yml
+  pull_request:
+    paths:
+      - apps/order-service/**
+      - .github/workflows/order-service.yml
+      - .github/workflows/service-ci.yml
+
+jobs:
+  ci:
+    uses: ./.github/workflows/service-ci.yml
+    with:
+      app: order-service
+    permissions:
+      contents: write # commit the new tag for dev
+      packages: write # push the image to GHCR

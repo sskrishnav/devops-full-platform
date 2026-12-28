@@ -1,0 +1,23 @@
+name: frontend
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - apps/frontend/**
+      - .github/workflows/frontend.yml
+      - .github/workflows/service-ci.yml
+  pull_request:
+    paths:
+      - apps/frontend/**
+      - .github/workflows/frontend.yml
+      - .github/workflows/service-ci.yml
+
+jobs:
+  ci:
+    uses: ./.github/workflows/service-ci.yml
+    with:
+      app: frontend
+    permissions:
+      contents: write # commit the new tag for dev
+      packages: write # push the image to GHCR
