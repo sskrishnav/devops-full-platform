@@ -1,4 +1,4 @@
 # payment-service runs in dev, in this namespace, at this version. Without this file it doesn't run in dev.
 namespace: mini-shop
 image:
-  tag: "1cb30917dc323c5ade42ece8fcf6c71fe29c07c2" # CI writes each version it builds from main
+  tag: "e01eeb8c605a88955636224920ab1055ad124253" # CI writes each version it builds from main
