@@ -1,4 +1,4 @@
 # order-service runs in dev, in this namespace, at this version. Without this file it doesn't run in dev.
 namespace: mini-shop
 image:
-  tag: "abd19ef018e46331c63b96153b2e40fef3a39a11" # CI writes each version it builds from main
+  tag: "1cb30917dc323c5ade42ece8fcf6c71fe29c07c2" # CI writes each version it builds from main
