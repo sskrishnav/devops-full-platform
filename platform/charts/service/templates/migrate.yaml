@@ -3,11 +3,12 @@
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: {{ .Release.Name }}-migrate
+  # A new name each run: re-creating a fixed name can leave Argo CD's hook finalizer on it (argo-cd #30930).
+  generateName: {{ .Release.Name }}-migrate-
   annotations:
     argocd.argoproj.io/hook: Sync
     argocd.argoproj.io/sync-wave: "2"
-    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation # the last run stays, for its logs
+    argocd.argoproj.io/hook-delete-policy: HookSucceeded # failed runs stay, for their logs
 spec:
   backoffLimit: 2
   activeDeadlineSeconds: 600
