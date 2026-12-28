@@ -24,6 +24,7 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: write # the tag and the release
+      packages: write # the version tag on each image prod runs
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -43,6 +44,17 @@ jobs:
             minor) next="v$major.$((minor + 1)).0" ;;
             patch) next="v$major.$minor.$((patch + 1))" ;;
           esac
-          # Notes list the commits and pull requests since the last release.
-          gh release create "$next" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$next" --generate-notes
+          # Every image prod runs gets the version as a second tag: the same image, no rebuild.
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          images="### Images"$'\n'
+          for file in gitops/workloads/*/prod.yaml; do
+            app=$(basename "$(dirname "$file")")
+            [ -f "apps/$app/Dockerfile" ] || continue # not an image we build (e.g. whoami)
+            tag=$(yq '.image.tag' "$file")
+            image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/$app"
+            docker buildx imagetools create --tag "$image:$next" "$image:$tag"
+            images+="- \`$app\`: \`$image:$next\` (= \`${tag::7}\`)"$'\n'
+          done
+          # Notes: the images, then the commits and pull requests since the last release.
+          gh release create "$next" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$next" --notes "$images" --generate-notes
           echo "Released $next (the last one was ${last:-none})"
